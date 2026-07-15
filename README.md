@@ -38,5 +38,3 @@ open index.html
 Або просто відкрий [живу версію](https://ximer8.github.io/linux-permissions/) в браузері.
 
 ---
-
-<sub>by [@ximer8](https://github.com/Ximer8) · security researcher · Ukraine 🇺🇦</sub>
