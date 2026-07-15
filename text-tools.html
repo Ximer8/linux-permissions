@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linux Text Tools // ximer.dev</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap');
+:root {
+  --bg:#0A0F1E; --bg2:#0F1628; --bg3:#141C35; --bg4:#1A2340;
+  --border:#1E2A4A; --border2:#263354;
+  --cyan:#00D4FF; --cyan-d:rgba(0,212,255,.08); --cyan-m:rgba(0,212,255,.3);
+  --green:#00FF94; --green-d:rgba(0,255,148,.08);
+  --amber:#FFB800; --amber-d:rgba(255,184,0,.1);
+  --red:#FF4D6A; --red-d:rgba(255,77,106,.1);
+  --purple:#B985FF; --purple-d:rgba(185,133,255,.1);
+  --text:#C8D8F0; --muted:#5A7099; --dim:#3A5070;
+  --mono:'JetBrains Mono',monospace; --sans:'Inter',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.6;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:40px 40px;opacity:.18;pointer-events:none;z-index:0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+
+/* HEADER */
+header{padding:22px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--border)}
+.logo{font-family:var(--mono);font-size:12px;color:var(--muted)}.logo span{color:var(--cyan)}
+.hbadge{font-family:var(--mono);font-size:10px;color:var(--cyan);border:1px solid var(--cyan-m);padding:3px 9px;border-radius:3px;background:var(--cyan-d);letter-spacing:.08em}
+
+/* HERO */
+.hero{padding:44px 0 32px}
+.hero-eye{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px}
+.hero-h1{font-family:var(--mono);font-size:clamp(22px,4vw,38px);font-weight:700;color:#fff;line-height:1.2;margin-bottom:8px}
+.hero-h1 .cy{color:var(--cyan)}.hero-h1 .am{color:var(--amber)}
+.hero-sub{font-size:14px;color:var(--muted);max-width:580px;margin-bottom:28px;line-height:1.7}
+
+/* PLAYGROUND */
+.playground{background:var(--bg2);border:1px solid var(--border2);border-radius:10px;overflow:hidden;max-width:760px}
+.pg-bar{background:var(--bg3);border-bottom:1px solid var(--border);padding:9px 14px;display:flex;align-items:center;gap:10px}
+.pg-dots{display:flex;gap:6px}
+.pg-dot{width:10px;height:10px;border-radius:50%}
+.pg-dot.r{background:#FF4D6A44;border:1px solid #FF4D6A66}
+.pg-dot.y{background:#FFB80044;border:1px solid #FFB80066}
+.pg-dot.g{background:#00FF9444;border:1px solid #00FF9466}
+.pg-bartitle{font-family:var(--mono);font-size:11px;color:var(--muted);flex:1;text-align:center}
+.pg-body{padding:18px}
+
+.pg-section-label{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;margin-bottom:7px}
+
+/* Input textarea */
+.pg-textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:5px;padding:10px 12px;font-family:var(--mono);font-size:12px;color:var(--text);outline:none;resize:vertical;min-height:90px;transition:border-color .15s;margin-bottom:14px}
+.pg-textarea:focus{border-color:var(--cyan)}
+
+/* Tool buttons */
+.pg-tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pg-tool{font-family:var(--mono);font-size:12px;background:var(--bg4);border:1px solid var(--border2);color:var(--muted);padding:6px 12px;border-radius:5px;cursor:pointer;transition:all .12s}
+.pg-tool:hover{color:var(--text)}
+.pg-tool.on{background:var(--cyan-d);border-color:var(--cyan-m);color:var(--cyan)}
+
+/* Pattern input */
+.pg-pattern-wrap{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.pg-pat-label{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.pg-pat-input{flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:5px;padding:7px 12px;font-family:var(--mono);font-size:13px;color:var(--amber);outline:none;transition:border-color .15s}
+.pg-pat-input:focus{border-color:var(--amber)}
+
+/* Generated command preview */
+.pg-cmd-preview{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:9px 12px;font-family:var(--mono);font-size:12px;color:var(--cyan);margin-bottom:10px;word-break:break-all}
+.pg-cmd-preview .prm{color:var(--dim)}
+
+/* Output */
+.pg-output{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:10px 12px;font-family:var(--mono);font-size:12px;min-height:56px;color:var(--green);white-space:pre-wrap;word-break:break-all;max-height:130px;overflow-y:auto}
+.pg-output .hl{background:rgba(255,184,0,.18);color:var(--amber);border-radius:2px;padding:0 1px}
+.pg-output .none{color:var(--dim);font-style:italic}
+.pg-explain{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6;padding:8px 10px;background:var(--bg3);border-left:2px solid var(--cyan);border-radius:0 4px 4px 0}
+
+/* STICKY NAV */
+.tool-nav{position:sticky;top:0;z-index:20;background:rgba(10,15,30,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);margin-bottom:36px}
+.tool-nav-inner{display:flex;overflow-x:auto;scrollbar-width:none}
+.tool-nav-inner::-webkit-scrollbar{display:none}
+.tnav-btn{font-family:var(--mono);font-size:12px;font-weight:500;padding:13px 18px;background:none;border:none;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:color .12s,border-color .12s}
+.tnav-btn:hover{color:var(--text)}
+.tnav-btn.on{color:var(--cyan);border-bottom-color:var(--cyan)}
+
+/* SECTION */
+.tsec{margin-bottom:56px;scroll-margin-top:52px}
+.tsec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:4px;flex-wrap:wrap}
+.tsec-name{font-family:var(--mono);font-size:28px;font-weight:700;color:#fff}
+.tsec-tagline{font-size:13px;color:var(--muted)}
+.tsec-divider{height:1px;background:var(--border);margin-bottom:6px}
+.tsec-explain{font-size:13px;color:var(--muted);line-height:1.7;max-width:720px;margin-bottom:20px;padding:12px 16px;background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--amber);border-radius:0 6px 6px 0}
+.tsec-explain b{color:var(--text)}
+.tsec-explain code{font-family:var(--mono);font-size:12px;color:var(--amber)}
+
+/* CARDS */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:14px}
+@media(max-width:520px){.cards{grid-template-columns:1fr}}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:11px;transition:border-color .12s}
+.card:hover{border-color:var(--border2)}
+.card.wide{grid-column:1/-1}
+
+/* Card anatomy */
+.card-title{font-size:14px;font-weight:600;color:#fff;line-height:1.4}
+.card-body{font-size:13px;color:var(--muted);line-height:1.65}
+.card-body code{font-family:var(--mono);font-size:12px;color:var(--amber)}
+.card-body b{color:var(--text)}
+
+.card-tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-family:var(--mono);font-size:10px;letter-spacing:.05em;padding:2px 8px;border-radius:3px;border:1px solid;white-space:nowrap}
+.tc{background:var(--cyan-d);color:var(--cyan);border-color:var(--cyan-m)}
+.tg{background:var(--green-d);color:var(--green);border-color:rgba(0,255,148,.3)}
+.ta{background:var(--amber-d);color:var(--amber);border-color:rgba(255,184,0,.3)}
+.tr{background:var(--red-d);color:var(--red);border-color:rgba(255,77,106,.3)}
+.tp{background:var(--purple-d);color:var(--purple);border-color:rgba(185,133,255,.3)}
+
+/* Command line */
+.cmdline{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:10px 12px;display:flex;align-items:flex-start;gap:8px}
+.cmdline-prm{font-family:var(--mono);font-size:13px;color:var(--dim);flex-shrink:0;padding-top:1px}
+.cmdline-txt{font-family:var(--mono);font-size:13px;color:var(--cyan);flex:1;word-break:break-all;line-height:1.6}
+.cmdline-txt .kw{color:var(--cyan)}
+.cmdline-txt .fl{color:var(--purple)}
+.cmdline-txt .va{color:var(--green)}
+.cmdline-txt .pi{color:var(--muted)}
+.cmdline-txt .fi{color:var(--amber)}
+.cpbtn{flex-shrink:0;background:none;border:1px solid var(--border2);color:var(--muted);font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:3px;cursor:pointer;transition:all .12s;white-space:nowrap}
+.cpbtn:hover{color:var(--cyan);border-color:var(--cyan-m);background:var(--cyan-d)}
+
+/* IO example box */
+.io-box{background:var(--bg3);border:1px solid var(--border);border-radius:5px;overflow:hidden}
+.io-row{padding:9px 12px;font-family:var(--mono);font-size:12px;line-height:1.7}
+.io-row+.io-row{border-top:1px solid var(--border)}
+.io-lbl{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:3px}
+.io-in{color:var(--muted)}
+.io-out{color:var(--green)}
+.io-note{color:var(--amber);font-family:var(--sans);font-size:12px}
+
+/* GREP REGEX SECTION */
+.regex-panel{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:20px;margin-top:18px}
+.rp-title{font-family:var(--mono);font-size:11px;color:var(--cyan);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.rp-sub{font-size:12px;color:var(--muted);margin-bottom:14px}
+.rp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:14px}
+.rp-chip{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:9px 11px;cursor:pointer;transition:all .12s}
+.rp-chip:hover{border-color:var(--amber);background:var(--bg4)}
+.rp-sym{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--amber);display:block;margin-bottom:3px}
+.rp-meaning{font-size:11px;color:var(--muted);line-height:1.4}
+.rp-testrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.rp-inp{flex:1;min-width:160px;background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:8px 12px;font-family:var(--mono);font-size:13px;color:var(--amber);outline:none;transition:border-color .15s}
+.rp-inp:focus{border-color:var(--amber)}
+.rp-arrow{color:var(--dim);font-size:18px;font-family:var(--mono)}
+.rp-result{font-family:var(--mono);font-size:13px;color:var(--muted);line-height:1.6;word-break:break-all}
+.rp-result .mat{color:var(--green);background:rgba(0,255,148,.12);border-radius:2px;padding:0 2px}
+.rp-result .fail{color:var(--red)}
+.rp-teststr{font-size:11px;color:var(--dim);font-family:var(--mono)}
+
+/* PIPE COMPOSER */
+.pipe-panel{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:20px;margin-top:24px}
+.pp-title{font-family:var(--mono);font-size:11px;color:var(--cyan);letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+.pp-sub{font-size:12px;color:var(--muted);margin-bottom:16px}
+.pp-stages{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pp-stage{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:8px 10px;display:flex;align-items:center;gap:6px}
+.pp-stage select{background:transparent;border:none;color:var(--cyan);font-family:var(--mono);font-size:12px;outline:none;cursor:pointer}
+.pp-stage select option{background:var(--bg3);color:var(--text)}
+.pp-stage input{background:transparent;border:none;border-bottom:1px dashed var(--border2);color:var(--amber);font-family:var(--mono);font-size:12px;outline:none;width:80px;padding:1px 2px}
+.pp-stage input:focus{border-bottom-color:var(--amber)}
+.pp-pipe{color:var(--muted);font-family:var(--mono);font-size:18px}
+.pp-addbtn{background:var(--bg3);border:1px dashed var(--border2);color:var(--muted);font-family:var(--mono);font-size:12px;padding:7px 14px;border-radius:5px;cursor:pointer;transition:all .12s}
+.pp-addbtn:hover{color:var(--cyan);border-color:var(--cyan-m)}
+.pp-rmbtn{background:none;border:none;color:var(--dim);cursor:pointer;font-size:15px;padding:0 2px;line-height:1;transition:color .12s}
+.pp-rmbtn:hover{color:var(--red)}
+.pp-out{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:11px 14px;font-family:var(--mono);font-size:13px;color:var(--cyan);word-break:break-all;margin-bottom:8px}
+.pp-copybtn{background:none;border:1px solid var(--border2);color:var(--muted);font-family:var(--mono);font-size:11px;padding:5px 14px;border-radius:4px;cursor:pointer;transition:all .12s}
+.pp-copybtn:hover{color:var(--cyan);border-color:var(--cyan-m);background:var(--cyan-d)}
+
+/* RECIPES */
+.recipes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:12px;margin-top:16px}
+@media(max-width:520px){.recipes-grid{grid-template-columns:1fr}}
+.recipe-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.recipe-name{font-size:13px;font-weight:600;color:#fff}
+.recipe-desc{font-size:12px;color:var(--muted);line-height:1.5}
+.recipe-steps{font-size:11px;color:var(--dim);font-family:var(--mono);line-height:1.7}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:22px 0 36px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+footer .fl{font-family:var(--mono);font-size:11px;color:var(--dim)}
+footer .fl a{color:var(--cyan);text-decoration:none}
+.gh-link{font-family:var(--mono);font-size:11px;color:var(--cyan);border:1px solid var(--cyan-m);padding:6px 14px;border-radius:4px;background:var(--cyan-d);text-decoration:none;transition:all .15s}
+.gh-link:hover{background:rgba(0,212,255,.14)}
+
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- HEADER -->
+<header>
+  <div class="logo">// <span>linux text tools</span> — interactive cheatsheet</div>
+  <div class="hbadge">grep · sed · cut · tr · awk</div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eye">// security & sysadmin toolkit</div>
+  <h1 class="hero-h1">Фільтруй <span class="cy">будь-що.</span><br>Парси <span class="am">будь-який лог.</span></h1>
+  <p class="hero-sub">Інтерактивний cheatsheet українською. Вводь свій текст — одразу бачиш результат. Кожна команда пояснена по-людськи.</p>
+
+  <!-- PLAYGROUND -->
+  <div class="playground" id="playground">
+    <div class="pg-bar">
+      <div class="pg-dots"><div class="pg-dot r"></div><div class="pg-dot y"></div><div class="pg-dot g"></div></div>
+      <div class="pg-bartitle">🧪 live playground — спробуй прямо тут</div>
+    </div>
+    <div class="pg-body">
+
+      <div class="pg-section-label">1. Вхідний текст (редагуй як хочеш)</div>
+      <textarea class="pg-textarea" id="pg-input" rows="5">2024-01-15 ERROR Failed login from 192.168.1.5
+2024-01-15 INFO  User admin logged in successfully
+2024-01-15 WARN  High CPU usage: 94%
+2024-01-15 ERROR DB connection timeout after 30s
+2024-01-15 INFO  Backup completed OK</textarea>
+
+      <div class="pg-section-label">2. Вибери інструмент</div>
+      <div class="pg-tools" id="pg-tools">
+        <button class="pg-tool on" data-id="grep">grep "патерн"</button>
+        <button class="pg-tool" data-id="grep_v">grep -v (виключити)</button>
+        <button class="pg-tool" data-id="grep_i">grep -i (без регістру)</button>
+        <button class="pg-tool" data-id="grep_c">grep -c (порахувати)</button>
+        <button class="pg-tool" data-id="cut">cut (вирізати колонку)</button>
+        <button class="pg-tool" data-id="sed">sed (замінити текст)</button>
+        <button class="pg-tool" data-id="tr_up">tr (у верхній регістр)</button>
+        <button class="pg-tool" data-id="awk">awk (поле N)</button>
+      </div>
+
+      <div id="pg-pattern-wrap" class="pg-pattern-wrap">
+        <span class="pg-pat-label" id="pg-pat-label">Шукати:</span>
+        <input class="pg-pat-input" id="pg-pat" value="ERROR" placeholder="введи слово або regex">
+      </div>
+
+      <div class="pg-section-label">3. Команда яка виконується</div>
+      <div class="pg-cmd-preview" id="pg-cmd"><span class="prm">$</span> ...</div>
+
+      <div class="pg-section-label">4. Результат</div>
+      <div class="pg-output" id="pg-out"></div>
+      <div class="pg-explain" id="pg-explain"></div>
+    </div>
+  </div>
+</section>
+
+<!-- STICKY NAV -->
+<nav class="tool-nav">
+  <div class="tool-nav-inner">
+    <button class="tnav-btn on" onclick="goTo('grep',this)">grep</button>
+    <button class="tnav-btn" onclick="goTo('sed',this)">sed</button>
+    <button class="tnav-btn" onclick="goTo('cut',this)">cut</button>
+    <button class="tnav-btn" onclick="goTo('tr',this)">tr</button>
+    <button class="tnav-btn" onclick="goTo('awk',this)">awk</button>
+    <button class="tnav-btn" onclick="goTo('sortuniq',this)">sort + uniq</button>
+    <button class="tnav-btn" onclick="goTo('pipes',this)">| pipe composer</button>
+  </div>
+</nav>
+
+<!-- ══════════════ GREP ══════════════ -->
+<section class="tsec" id="grep">
+  <div class="tsec-head">
+    <span class="tsec-name">grep</span>
+    <span class="tsec-tagline">— знайди рядки що містять патерн</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    <b>Що таке grep?</b> Уяви що у тебе 10 000 рядків логів. Ти хочеш побачити тільки ті де є слово <code>ERROR</code>. 
+    grep <b>читає файл рядок за рядком</b> і виводить тільки ті, що відповідають твоєму патерну.<br><br>
+    Синтаксис завжди такий: <code>grep "що шукати" назва_файлу</code><br>
+    Або через пайп: <code>cat файл | grep "що шукати"</code>
+  </div>
+  <div class="cards">
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tc">найпростіший</span></div>
+      <div class="card-title">Знайти всі рядки з певним словом</div>
+      <div class="card-body">Шукає слово <code>ERROR</code> у файлі <code>app.log</code> і виводить тільки ті рядки де воно є. Регістр важливий: <code>Error</code> ≠ <code>error</code>.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">grep</span> <span class="va">"ERROR"</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,'grep \"ERROR\" app.log')">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">весь файл має 4 рядки:</span>INFO user login<br><b style="color:var(--amber)">ERROR db timeout</b><br>WARN high cpu<br><b style="color:var(--amber)">ERROR disk full</b></div>
+        <div class="io-row io-out"><span class="io-lbl">grep виведе лише:</span>ERROR db timeout<br>ERROR disk full</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tc">-i</span></div>
+      <div class="card-title">Ігнорувати регістр (велика/мала буква — байдуже)</div>
+      <div class="card-body">Прапор <code>-i</code> (ignore case) знаходить і <code>ERROR</code>, і <code>error</code>, і <code>Error</code>. Корисно коли не знаєш як записано.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">grep</span> <span class="fl">-i</span> <span class="va">"error"</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,'grep -i \"error\" app.log')">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>ERROR critical<br>Error: not found<br>error: timeout<br>INFO ok</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (знайдено всі три варіанти):</span>ERROR critical<br>Error: not found<br>error: timeout</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag ta">-v</span></div>
+      <div class="card-title">Виключити рядки з певним словом (інверсія)</div>
+      <div class="card-body">Прапор <code>-v</code> (invert) виводить всі рядки де патерн <b>НЕ</b> знайдено. Корисно щоб прибрати зайве з логу — наприклад прибрати всі INFO і залишити тільки важливе.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">grep</span> <span class="fl">-v</span> <span class="va">"INFO"</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,'grep -v \"INFO\" app.log')">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>INFO user login<br>ERROR db timeout<br>INFO backup ok<br>WARN high cpu</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (INFO-рядки видалені):</span>ERROR db timeout<br>WARN high cpu</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tc">-n</span></div>
+      <div class="card-title">Показати номер рядка де знайдено</div>
+      <div class="card-body">Прапор <code>-n</code> (number) додає номер рядка перед результатом. Корисно коли треба знати точно де в файлі знаходиться помилка.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">grep</span> <span class="fl">-n</span> <span class="va">"ERROR"</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,'grep -n \"ERROR\" app.log')">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід (5 рядків):</span>рядок1: INFO ok<br>рядок2: ERROR fail<br>рядок3: INFO ok<br>рядок4: ERROR again</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (з номерами):</span>2:ERROR fail<br>4:ERROR again</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tc">-c</span></div>
+      <div class="card-title">Порахувати скільки рядків знайдено</div>
+      <div class="card-body">Прапор <code>-c</code> (count) не показує самі рядки — тільки їх кількість. Зручно коли хочеш знати скільки помилок сталось за день.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">grep</span> <span class="fl">-c</span> <span class="va">"ERROR"</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,'grep -c \"ERROR\" app.log')">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід (4 рядки, 2 помилки):</span>INFO ok / ERROR fail / INFO ok / ERROR again</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (просто число):</span>2</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tg">контекст</span><span class="tag tc">-A -B -C</span></div>
+      <div class="card-title">Показати рядки навколо знайденого (контекст)</div>
+      <div class="card-body">
+        Коли знаходиш помилку — хочеш бачити що було ДО і ПІСЛЯ неї. Три прапори:<br>
+        <code>-A 3</code> — 3 рядки <b>після</b> (After)<br>
+        <code>-B 3</code> — 3 рядки <b>перед</b> (Before)<br>
+        <code>-C 3</code> — по 3 з обох сторін (Context)
+      </div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">grep</span> <span class="fl">-C 2</span> <span class="va">"ERROR"</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,'grep -C 2 \"ERROR\" app.log')">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-note"><span class="io-lbl">навіщо це потрібно</span>Знайшов ERROR — бачиш що відбулося за 2 рядки до і після. Наприклад: яка дія спровокувала помилку.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tr">-r</span></div>
+      <div class="card-title">Шукати у всіх файлах папки рекурсивно</div>
+      <div class="card-body">Прапор <code>-r</code> (recursive) обходить всі файли всередині папки. Додай <code>-l</code> щоб бачити тільки назви файлів де знайдено (без самих рядків).</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">grep</span> <span class="fl">-r</span> <span class="va">"password"</span> <span class="fi">/etc/</span></span>
+        <button class="cpbtn" onclick="cp(this,'grep -r \"password\" /etc/')">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-note"><span class="io-lbl">security use-case</span>Шукати хардкодені паролі у конфіг-файлах. Варіант: <code>grep -rl "password" /etc/</code> — тільки назви файлів.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tp">-E / egrep</span></div>
+      <div class="card-title">Розширені regex: АБО, групи, повтори</div>
+      <div class="card-body">Прапор <code>-E</code> вмикає розширені регулярні вирази. Найкорисніше — шукати кілька слів одночасно через <code>|</code> (АБО).</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">grep</span> <span class="fl">-E</span> <span class="va">"ERROR|WARN|CRIT"</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,'grep -E \"ERROR|WARN|CRIT\" app.log')">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-note"><span class="io-lbl">ще приклади -E</span><code>grep -E "^2024"</code> → рядки що починаються з 2024<br><code>grep -E "[0-9]{1,3}\.[0-9]+"</code> → IP-адреси<br><code>grep -E "fail(ed)?"</code> → "fail" або "failed"</div>
+      </div>
+    </div>
+
+    <div class="card wide">
+      <div class="card-tags"><span class="tag tg">live моніторинг</span></div>
+      <div class="card-title">Слідкувати за логом в реальному часі + фільтрувати</div>
+      <div class="card-body"><code>tail -f</code> виводить нові рядки файлу в реальному часі (як watch). Через пайп <code>|</code> передаємо це в grep — і бачимо тільки помилки, в реальному часі.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">tail</span> <span class="fl">-f</span> <span class="fi">/var/log/syslog</span> <span class="pi"> | </span><span class="kw">grep</span> <span class="fl">--line-buffered</span> <span class="va">"error\|fail"</span></span>
+        <button class="cpbtn" onclick="cp(this,'tail -f /var/log/syslog | grep --line-buffered \"error\\|fail\"')">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-note"><span class="io-lbl">security: моніторинг брутфорсу</span><code>tail -f /var/log/auth.log | grep "Failed password"</code><br>Сидиш і в реальному часі бачиш невдалі спроби входу по SSH</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- REGEX PANEL -->
+  <div class="regex-panel">
+    <div class="rp-title">// regex швидкий довідник</div>
+    <div class="rp-sub">Натисни на символ — він вставиться в поле тесту. Побачиш одразу чи спрацьовує на прикладі рядка лога.</div>
+    <div class="rp-grid" id="rp-grid"></div>
+    <div class="rp-testrow">
+      <span style="font-family:var(--mono);font-size:12px;color:var(--dim)">grep -E</span>
+      <input class="rp-inp" id="rp-inp" placeholder='напр. ^2024.*ERROR|[0-9]+\.[0-9]+' oninput="testRegex()">
+      <span class="rp-arrow">→</span>
+    </div>
+    <div class="rp-result" id="rp-res">введи regex вище</div>
+    <div class="rp-teststr" style="margin-top:6px">тестовий рядок: <span style="color:var(--muted)">2024-01-15 ERROR Failed login from 192.168.1.5 port 22</span></div>
+  </div>
+</section>
+
+<!-- ══════════════ SED ══════════════ -->
+<section class="tsec" id="sed">
+  <div class="tsec-head">
+    <span class="tsec-name">sed</span>
+    <span class="tsec-tagline">— знайди і заміни текст (Stream EDitor)</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    <b>Що таке sed?</b> Це як "знайти і замінити" у Word — але для терміналу і для цілих файлів.<br><br>
+    Головна команда: <code>sed 's/що_замінити/на_що/прапори'</code><br>
+    <b>s</b> = substitute (замінити). Між слешами пишеш що замінити і на що.<br><br>
+    Важливо: без прапора <code>g</code> заміниться тільки <b>перше</b> входження в кожному рядку.
+    З прапором <code>g</code> (global) — <b>всі</b>.
+  </div>
+  <div class="cards">
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tc">s///</span></div>
+      <div class="card-title">Замінити перше входження в кожному рядку</div>
+      <div class="card-body">Базова команда. Замінює перше слово <code>ERROR</code> на <code>FAIL</code> в кожному рядку. Якщо в рядку два ERROR — замінить тільки перший.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">sed</span> <span class="va">'s/ERROR/FAIL/'</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,`sed 's/ERROR/FAIL/' app.log`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>ERROR db ERROR conn</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (замінено тільки перший):</span>FAIL db ERROR conn</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag ta">s///g</span></div>
+      <div class="card-title">Замінити ВСІ входження (прапор g = global)</div>
+      <div class="card-body">Додавши <code>g</code> в кінці — замінюємо всі входження у кожному рядку, а не тільки перше.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">sed</span> <span class="va">'s/ERROR/FAIL/g'</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,`sed 's/ERROR/FAIL/g' app.log`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>ERROR db ERROR conn</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (замінено обидва):</span>FAIL db FAIL conn</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tr">-i (небезпечно)</span></div>
+      <div class="card-title">Змінити файл напряму (in-place)</div>
+      <div class="card-body">За замовчуванням sed тільки виводить результат — файл не чіпає. Прапор <code>-i</code> змінює сам файл. <b>Завжди спочатку тестуй без -i!</b> Додай розширення для бекапу: <code>-i.bak</code></div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">sed</span> <span class="fl">-i.bak</span> <span class="va">'s/old/new/g'</span> <span class="fi">file.txt</span></span>
+        <button class="cpbtn" onclick="cp(this,`sed -i.bak 's/old/new/g' file.txt`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-note"><span class="io-lbl">що відбудеться</span>Змінить file.txt і збереже оригінал як file.txt.bak<br>Щоб без бекапу: <code>sed -i 's/old/new/g' file.txt</code></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tp">/d</span></div>
+      <div class="card-title">Видалити рядки що відповідають патерну</div>
+      <div class="card-body">Команда <code>/патерн/d</code> видаляє (d = delete) всі рядки де є патерн. Корисно щоб прибрати зайве з файлу.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">sed</span> <span class="va">'/INFO/d'</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,`sed '/INFO/d' app.log`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>ERROR db timeout<br>INFO user login<br>WARN high cpu</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (INFO прибрано):</span>ERROR db timeout<br>WARN high cpu</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tc">regex</span></div>
+      <div class="card-title">Видалити порожні рядки</div>
+      <div class="card-body"><code>^$</code> — це regex: <code>^</code> початок рядка, <code>$</code> кінець. <code>^$</code> = рядок де нічого немає між початком і кінцем = порожній.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">sed</span> <span class="va">'/^$/d'</span> <span class="fi">file.txt</span></span>
+        <button class="cpbtn" onclick="cp(this,`sed '/^$/d' file.txt`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-note"><span class="io-lbl">варіанти</span><code>sed '/^[[:space:]]*$/d'</code> → видалити і рядки з тільки пробілами<br><code>sed '1d'</code> → видалити перший рядок<br><code>sed '$d'</code> → видалити останній</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tg">security</span></div>
+      <div class="card-title">Замаскувати IP-адреси в логах</div>
+      <div class="card-body">Корисно коли треба поділитися логом але приховати реальні IP. Regex знаходить числа у форматі IP і замінює на <code>[IP]</code>.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">sed</span> <span class="fl">-E</span> <span class="va">'s/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/[IP]/g'</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,`sed -E 's/[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+/[IP]/g' app.log`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>Failed login from 192.168.1.5</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід:</span>Failed login from [IP]</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════ CUT ══════════════ -->
+<section class="tsec" id="cut">
+  <div class="tsec-head">
+    <span class="tsec-name">cut</span>
+    <span class="tsec-tagline">— вирізай колонки або символи з кожного рядка</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    <b>Що таке cut?</b> Уяви що кожен рядок лога це таблиця: дата, рівень, повідомлення. 
+    cut "вирізає" потрібні колонки.<br><br>
+    Два головні режими:<br>
+    • <code>cut -d'РОЗДІЛЬНИК' -fN</code> — взяти N-е поле, розділене символом<br>
+    • <code>cut -cN-M</code> — взяти символи з N по M позицію<br><br>
+    Поля нумеруються з <b>1</b> (не з 0).
+  </div>
+  <div class="cards">
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tc">-d -f</span></div>
+      <div class="card-title">Вирізати поле за роздільником</div>
+      <div class="card-body"><code>-d':'</code> каже що роздільник це двокрапка. <code>-f1</code> каже взяти 1-ше поле. Ідеально для <code>/etc/passwd</code> де поля через <code>:</code>.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">cut</span> <span class="fl">-d':'</span> <span class="fl">-f1</span> <span class="fi">/etc/passwd</span></span>
+        <button class="cpbtn" onclick="cp(this,`cut -d':' -f1 /etc/passwd`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід (/etc/passwd):</span>root:x:0:0:root:/root:/bin/bash<br>ximer:x:1000:1000::/home/ximer:/bin/zsh</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (тільки імена):</span>root<br>ximer</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag ta">кілька полів</span></div>
+      <div class="card-title">Взяти кілька полів або діапазон</div>
+      <div class="card-body">
+        <code>-f1,3</code> — поля 1 і 3<br>
+        <code>-f1-3</code> — поля з 1 по 3<br>
+        <code>-f3-</code> — від 3-го поля до кінця рядка
+      </div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">cut</span> <span class="fl">-d' '</span> <span class="fl">-f1,2</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,`cut -d' ' -f1,2 app.log`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>2024-01-15 ERROR Failed login from IP</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (дата + рівень):</span>2024-01-15 ERROR</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tp">-c</span></div>
+      <div class="card-title">Вирізати по позиції символів</div>
+      <div class="card-body"><code>-c1-10</code> бере символи з 1-ї по 10-у позицію включно. Корисно коли формат фіксований і ти знаєш де що знаходиться.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">cut</span> <span class="fl">-c1-10</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,'cut -c1-10 app.log')">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>2024-01-15 ERROR Failed login</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (перші 10 символів = дата):</span>2024-01-15</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tg">security</span></div>
+      <div class="card-title">Витягти usernames + shells з /etc/passwd</div>
+      <div class="card-body">Беремо поля 1 (ім'я) і 7 (shell), потім grep відфільтровує тільки реальних юзерів (у яких є bash або zsh).</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">cut</span> <span class="fl">-d':'</span> <span class="fl">-f1,7</span> <span class="fi">/etc/passwd</span> <span class="pi">|</span> <span class="kw">grep</span> <span class="va">"bash\|zsh"</span></span>
+        <button class="cpbtn" onclick="cp(this,`cut -d':' -f1,7 /etc/passwd | grep "bash\\|zsh"`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-out"><span class="io-lbl">вивід:</span>root:/bin/bash<br>ximer:/bin/zsh</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════ TR ══════════════ -->
+<section class="tsec" id="tr">
+  <div class="tsec-head">
+    <span class="tsec-name">tr</span>
+    <span class="tsec-tagline">— перекладай або видаляй окремі символи</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    <b>Що таке tr?</b> TRanslate characters — замінює або видаляє окремі символи.<br><br>
+    Відмінність від sed: sed працює з словами і regex, tr працює з <b>окремими символами</b>.<br><br>
+    Синтаксис: <code>tr 'ABC' 'xyz'</code> — замінить A→x, B→y, C→z<br>
+    tr <b>завжди</b> читає дані через пайп або stdin, не з файлу напряму.
+  </div>
+  <div class="cards">
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tc">регістр</span></div>
+      <div class="card-title">Перевести у верхній або нижній регістр</div>
+      <div class="card-body"><code>[:lower:]</code> і <code>[:upper:]</code> — це класи символів. Перший означає "всі малі літери", другий — "всі великі". tr замінює кожен малий на відповідний великий.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">echo</span> <span class="va">"hello world"</span> <span class="pi">|</span> <span class="kw">tr</span> <span class="va">'[:lower:]' '[:upper:]'</span></span>
+        <button class="cpbtn" onclick="cp(this,`echo "hello world" | tr '[:lower:]' '[:upper:]'`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>hello world</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід:</span>HELLO WORLD</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag ta">-d видалити</span></div>
+      <div class="card-title">Видалити певні символи (-d delete)</div>
+      <div class="card-body">Прапор <code>-d</code> видаляє вказані символи повністю. Можна вказати кілька символів одразу.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">echo</span> <span class="va">"h-e-l-l-o"</span> <span class="pi">|</span> <span class="kw">tr</span> <span class="fl">-d</span> <span class="va">'-'</span></span>
+        <button class="cpbtn" onclick="cp(this,`echo "h-e-l-l-o" | tr -d '-'`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>h-e-l-l-o</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (дефіси прибрані):</span>hello</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tp">пробіл → newline</span></div>
+      <div class="card-title">Розбити рядок на окремі слова (одне слово = один рядок)</div>
+      <div class="card-body">Замінює кожен пробіл на символ нового рядка. Корисно перед тим як передавати в <code>sort | uniq</code>.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">echo</span> <span class="va">"ERROR WARN INFO"</span> <span class="pi">|</span> <span class="kw">tr</span> <span class="va">' ' '\n'</span></span>
+        <button class="cpbtn" onclick="cp(this,`echo "ERROR WARN INFO" | tr ' ' '\n'`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>ERROR WARN INFO</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід:</span>ERROR<br>WARN<br>INFO</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tg">-s squeeze</span></div>
+      <div class="card-title">Стиснути кілька однакових символів в один</div>
+      <div class="card-body">Прапор <code>-s</code> (squeeze) замінює послідовність однакових символів на один. Корисно прибирати зайві пробіли.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">echo</span> <span class="va">"hello   world"</span> <span class="pi">|</span> <span class="kw">tr</span> <span class="fl">-s</span> <span class="va">' '</span></span>
+        <button class="cpbtn" onclick="cp(this,`echo "hello   world" | tr -s ' '`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід (3 пробіли між словами):</span>hello   world</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (один пробіл):</span>hello world</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════ AWK ══════════════ -->
+<section class="tsec" id="awk">
+  <div class="tsec-head">
+    <span class="tsec-name">awk</span>
+    <span class="tsec-tagline">— програмуй обробку тексту. Найпотужніший з усіх.</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    <b>Що таке awk?</b> Це маленька мова програмування для обробки тексту. Читає файл рядок за рядком, автоматично розбиває кожен рядок на поля.<br><br>
+    Поля: <code>$1</code> = перше слово, <code>$2</code> = друге, ..., <code>$NF</code> = останнє, <code>$0</code> = весь рядок.<br><br>
+    Структура: <code>awk 'умова { дія }' файл</code><br>
+    Якщо умови нема — дія виконується для кожного рядка.<br>
+    Роздільник за замовчуванням — пробіл. Змінити: <code>awk -F':'</code>
+  </div>
+  <div class="cards">
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tc">$N</span></div>
+      <div class="card-title">Вивести конкретне поле (колонку)</div>
+      <div class="card-body"><code>$2</code> = друге поле. awk сам розбиває рядок по пробілах. Зручніше ніж cut коли потрібна логіка або кілька операцій.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">awk</span> <span class="va">'{print $2}'</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,`awk '{print $2}' app.log`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>2024-01-15 ERROR Failed login<br>2024-01-15 INFO  Backup ok</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (2-ге поле = рівень):</span>ERROR<br>INFO</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag ta">умова</span></div>
+      <div class="card-title">Вивести рядки де конкретне поле = значення</div>
+      <div class="card-body">Перевіряємо чи <code>$2</code> дорівнює <code>"ERROR"</code>. Якщо так — виводиться весь рядок (без <code>{print}</code> awk виводить <code>$0</code> за замовчуванням).</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">awk</span> <span class="va">'$2 == "ERROR"'</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,`awk '$2 == "ERROR"' app.log`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>2024-01-15 ERROR db fail<br>2024-01-15 INFO ok<br>2024-01-15 ERROR cpu high</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід:</span>2024-01-15 ERROR db fail<br>2024-01-15 ERROR cpu high</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tp">-F роздільник</span></div>
+      <div class="card-title">Змінити роздільник полів</div>
+      <div class="card-body"><code>-F':'</code> каже awk що поля розділені двокрапкою, а не пробілом. Потрібно для /etc/passwd, CSV-файлів тощо.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">awk</span> <span class="fl">-F':'</span> <span class="va">'{print $1, $3}'</span> <span class="fi">/etc/passwd</span></span>
+        <button class="cpbtn" onclick="cp(this,`awk -F':' '{print $1, $3}' /etc/passwd`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>root:x:0:0:root:/root:/bin/bash</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (ім'я + UID):</span>root 0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tg">лічильник</span></div>
+      <div class="card-title">Порахувати кількість кожного значення</div>
+      <div class="card-body"><code>count[$2]++</code> — збільшуємо лічильник для кожного значення 2-го поля. <code>END</code> — виконати після останнього рядка. Виводимо всі ключі і їх лічильники.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">awk</span> <span class="va">'{c[$2]++} END {for(k in c) print k, c[k]}'</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,`awk '{c[$2]++} END {for(k in c) print k, c[k]}' app.log`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід (5 рядків):</span>ERROR ... / INFO ... / ERROR ... / WARN ... / INFO ...</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід:</span>ERROR 2<br>INFO 2<br>WARN 1</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tc">$NF</span></div>
+      <div class="card-title">Останнє поле рядка ($NF)</div>
+      <div class="card-body"><code>NF</code> = Number of Fields (кількість полів). <code>$NF</code> = значення останнього поля. Корисно коли не знаєш скільки полів але треба останнє (наприклад IP в кінці рядка).</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">awk</span> <span class="va">'{print $NF}'</span> <span class="fi">app.log</span></span>
+        <button class="cpbtn" onclick="cp(this,`awk '{print $NF}' app.log`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>Failed login from 192.168.1.5</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (останнє поле = IP):</span>192.168.1.5</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tr">числова умова</span></div>
+      <div class="card-title">Знайти рядки де число перевищує поріг</div>
+      <div class="card-body">awk вміє порівнювати числа. Корисно для nginx access.log де є HTTP-статус або для метрик де є числові значення.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">awk</span> <span class="va">'$9 >= 400 {print $9, $7}'</span> <span class="fi">/var/log/nginx/access.log</span></span>
+        <button class="cpbtn" onclick="cp(this,`awk '$9 >= 400 {print $9, $7}' /var/log/nginx/access.log`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-note"><span class="io-lbl">що робить</span>$9 = HTTP статус-код в nginx access.log<br>$7 = URL запиту<br>Виводить всі 4xx і 5xx помилки з їх URL</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════ SORT + UNIQ ══════════════ -->
+<section class="tsec" id="sortuniq">
+  <div class="tsec-head">
+    <span class="tsec-name">sort <span style="color:var(--muted);font-weight:400;font-size:20px">+</span> uniq</span>
+    <span class="tsec-tagline">— сортуй і знаходь унікальні значення. Завжди разом.</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    <b>Чому вони завжди разом?</b> <code>uniq</code> видаляє дублікати тільки серед <b>сусідніх</b> рядків. 
+    Якщо однакові рядки розкидані по файлу — uniq їх не видалить. Тому спочатку <code>sort</code> (він збирає однакові рядки поруч), потім <code>uniq</code>.<br><br>
+    Найчастіший патерн: <code>... | sort | uniq -c | sort -rn</code><br>
+    → сортує → рахує унікальні → сортує від найчастішого. Топ чого завгодно.
+  </div>
+  <div class="cards">
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tg">security топ</span></div>
+      <div class="card-title">Топ IP за кількістю запитів</div>
+      <div class="card-body">
+        Крок 1: <code>awk</code> бере 1-ше поле (IP)<br>
+        Крок 2: <code>sort</code> збирає однакові IP поруч<br>
+        Крок 3: <code>uniq -c</code> рахує кожен унікальний IP<br>
+        Крок 4: <code>sort -rn</code> сортує від найбільшого числа<br>
+        Крок 5: <code>head -10</code> показує топ 10
+      </div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">awk</span> <span class="va">'{print $1}'</span> <span class="fi">access.log</span> <span class="pi">|</span> <span class="kw">sort</span> <span class="pi">|</span> <span class="kw">uniq</span> <span class="fl">-c</span> <span class="pi">|</span> <span class="kw">sort</span> <span class="fl">-rn</span> <span class="pi">|</span> <span class="kw">head</span> <span class="fl">-10</span></span>
+        <button class="cpbtn" onclick="cp(this,`awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -10`)">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-out"><span class="io-lbl">вивід (хто найбільше стукається):</span>    142 192.168.1.5<br>     67 10.0.0.1<br>     23 172.16.0.2</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tc">базовий</span></div>
+      <div class="card-title">Залишити тільки унікальні рядки</div>
+      <div class="card-body">sort збирає однакові рядки поруч → uniq видаляє дублікати. Залишаються тільки унікальні.</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">sort</span> <span class="fi">file.txt</span> <span class="pi">|</span> <span class="kw">uniq</span></span>
+        <button class="cpbtn" onclick="cp(this,'sort file.txt | uniq')">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>apple / banana / apple / cherry / banana</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (без дублікатів):</span>apple<br>banana<br>cherry</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag ta">sort флаги</span></div>
+      <div class="card-title">Сортувати числово, реверсивно, за колонкою</div>
+      <div class="card-body">
+        <code>-n</code> — числове сортування (без нього: "10" < "9" бо рядкове порівняння)<br>
+        <code>-r</code> — реверс (від більшого до меншого)<br>
+        <code>-k2</code> — сортувати за 2-ю колонкою<br>
+        <code>-t:</code> — роздільник двокрапка
+      </div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">sort</span> <span class="fl">-t: -k3 -n</span> <span class="fi">/etc/passwd</span></span>
+        <button class="cpbtn" onclick="cp(this,'sort -t: -k3 -n /etc/passwd')">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-note"><span class="io-lbl">що робить</span>Сортує /etc/passwd за UID (3-є поле через :) числово — від 0 до найбільшого</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-tags"><span class="tag tp">uniq -d</span></div>
+      <div class="card-title">Показати тільки рядки що повторюються</div>
+      <div class="card-body">Прапор <code>-d</code> (duplicate) виводить тільки ті рядки що зустрічаються більше одного разу. Протилежне до <code>-u</code> (unique = тільки унікальні).</div>
+      <div class="cmdline">
+        <span class="cmdline-prm">$</span>
+        <span class="cmdline-txt"><span class="kw">sort</span> <span class="fi">file.txt</span> <span class="pi">|</span> <span class="kw">uniq</span> <span class="fl">-d</span></span>
+        <button class="cpbtn" onclick="cp(this,'sort file.txt | uniq -d')">copy</button>
+      </div>
+      <div class="io-box">
+        <div class="io-row io-in"><span class="io-lbl">вхід:</span>apple / banana / apple / cherry</div>
+        <div class="io-row io-out"><span class="io-lbl">вивід (тільки дублікати):</span>apple</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════ PIPES ══════════════ -->
+<section class="tsec" id="pipes">
+  <div class="tsec-head">
+    <span class="tsec-name" style="color:var(--amber)">|</span>
+    <span class="tsec-name" style="margin-left:10px">pipe composer</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    <b>Що таке пайп ( | )?</b> Символ <code>|</code> передає вивід однієї команди на вхід наступної. Це як конвеєр: кожна команда робить свою роботу і передає далі.<br><br>
+    Приклад: <code>cat log | grep ERROR | cut -d' ' -f3 | sort | uniq -c</code><br>
+    Читається зліва направо: беремо лог → фільтруємо помилки → беремо 3-е поле → сортуємо → рахуємо унікальні.
+  </div>
+
+  <div class="pipe-panel">
+    <div class="pp-title">// конструктор пайплайну</div>
+    <div class="pp-sub">Вибирай команди і заповнюй аргументи — пайплайн будується автоматично</div>
+    <div class="pp-stages" id="pp-stages"></div>
+    <button class="pp-addbtn" onclick="addPipeStage()">+ додати крок</button>
+    <div style="margin:12px 0 6px;font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase">готовий пайплайн:</div>
+    <div class="pp-out" id="pp-out"></div>
+    <button class="pp-copybtn" onclick="copyPipe()">copy</button>
+  </div>
+
+  <!-- READY RECIPES -->
+  <div style="margin-top:28px">
+    <div style="font-family:var(--mono);font-size:11px;color:var(--cyan);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px">// готові рецепти</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:16px">Перевірені пайплайни для реальних задач. Копіюй і підставляй свої файли.</div>
+    <div class="recipes-grid" id="recipes-grid"></div>
+  </div>
+</section>
+
+</div><!-- /wrap -->
+
+<footer class="wrap">
+  <div class="fl">// made by <a href="https://github.com/Ximer8" target="_blank">@ximer8</a> · linux text tools</div>
+  <a class="gh-link" href="https://github.com/Ximer8" target="_blank">github ↗</a>
+</footer>
+
+<script>
+/* ════════════════════════════════════════════
+   UTILITY
+════════════════════════════════════════════ */
+function cp(btn, text) {
+  navigator.clipboard.writeText(text).catch(() => {});
+  const orig = btn.textContent;
+  btn.textContent = '✓';
+  setTimeout(() => btn.textContent = orig, 1300);
+}
+
+function goTo(id, btn) {
+  document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+  document.querySelectorAll('.tnav-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+/* ════════════════════════════════════════════
+   PLAYGROUND
+════════════════════════════════════════════ */
+const PG_TOOLS = {
+  grep: {
+    label: 'grep — знайти рядки',
+    hasPattern: true,
+    patLabel: 'Що шукати:',
+    patDefault: 'ERROR',
+    explain: (p) => `grep читає кожен рядок і виводить тільки ті де є "<b>${p}</b>"`,
+    run: (lines, p) => {
+      if (!p) return { html: '<span class="none">// введи патерн</span>', cmd: 'grep "" file.log' };
+      let re;
+      try { re = new RegExp(p, 'g'); } catch(e) { return { html: '<span class="none">// невірний regex</span>', cmd: 'grep "..." file.log' }; }
+      const matched = lines.filter(l => new RegExp(p).test(l));
+      if (!matched.length) return { html: '<span class="none">// збігів не знайдено</span>', cmd: `grep "${p}" file.log` };
+      const html = matched.map(l => l.replace(new RegExp(p, 'g'), m => `<span class="hl">${m}</span>`)).join('\n');
+      return { html, cmd: `grep "${p}" file.log` };
+    }
+  },
+  grep_v: {
+    label: 'grep -v — виключити рядки',
+    hasPattern: true,
+    patLabel: 'Що виключити:',
+    patDefault: 'INFO',
+    explain: (p) => `grep -v виводить всі рядки де <b>НЕ</b> зустрічається "<b>${p}</b>"`,
+    run: (lines, p) => {
+      if (!p) return { html: '<span class="none">// введи що виключити</span>', cmd: 'grep -v "" file.log' };
+      let re;
+      try { re = new RegExp(p); } catch(e) { return { html: '<span class="none">// невірний regex</span>', cmd: '' }; }
+      const filtered = lines.filter(l => !re.test(l));
+      const html = filtered.length ? filtered.join('\n') : '<span class="none">// всі рядки виключені</span>';
+      return { html, cmd: `grep -v "${p}" file.log` };
+    }
+  },
+  grep_i: {
+    label: 'grep -i — без урахування регістру',
+    hasPattern: true,
+    patLabel: 'Шукати (без регістру):',
+    patDefault: 'error',
+    explain: (p) => `grep -i знаходить "<b>${p}</b>", "<b>${p.toUpperCase()}</b>", "<b>${p[0]?.toUpperCase()}${p.slice(1)}</b>" — все одно`,
+    run: (lines, p) => {
+      if (!p) return { html: '<span class="none">// введи патерн</span>', cmd: '' };
+      let re;
+      try { re = new RegExp(p, 'gi'); } catch(e) { return { html: '<span class="none">// невірний regex</span>', cmd: '' }; }
+      const matched = lines.filter(l => new RegExp(p, 'i').test(l));
+      if (!matched.length) return { html: '<span class="none">// збігів не знайдено</span>', cmd: `grep -i "${p}" file.log` };
+      const html = matched.map(l => l.replace(new RegExp(p, 'gi'), m => `<span class="hl">${m}</span>`)).join('\n');
+      return { html, cmd: `grep -i "${p}" file.log` };
+    }
+  },
+  grep_c: {
+    label: 'grep -c — порахувати рядки',
+    hasPattern: true,
+    patLabel: 'Що рахувати:',
+    patDefault: 'ERROR',
+    explain: (p) => `grep -c не виводить рядки — тільки їх кількість де є "<b>${p}</b>"`,
+    run: (lines, p) => {
+      if (!p) return { html: '<span class="none">// введи патерн</span>', cmd: '' };
+      let count = 0;
+      try { count = lines.filter(l => new RegExp(p).test(l)).length; } catch(e) {}
+      return { html: String(count), cmd: `grep -c "${p}" file.log` };
+    }
+  },
+  cut: {
+    label: 'cut -d" " -f2 — взяти 2-ге поле',
+    hasPattern: false,
+    patLabel: '',
+    patDefault: '',
+    explain: () => `cut розбиває рядок по пробілах і бере <b>2-ге поле</b> (рівень: ERROR/INFO/WARN)`,
+    run: (lines) => {
+      const res = lines.map(l => l.split(/\s+/)[1] || '').filter(Boolean);
+      return { html: res.join('\n') || '<span class="none">// порожній результат</span>', cmd: `cut -d' ' -f2 file.log` };
+    }
+  },
+  sed: {
+    label: 'sed s/ERROR/⚠ ERROR/g — замінити текст',
+    hasPattern: false,
+    patLabel: '',
+    patDefault: '',
+    explain: () => `sed замінює всі входження слова <b>ERROR</b> на <b>⚠ ERROR</b> в кожному рядку`,
+    run: (lines) => {
+      const res = lines.map(l => l.replace(/ERROR/g, '⚠ ERROR'));
+      return { html: res.join('\n'), cmd: `sed 's/ERROR/⚠ ERROR/g' file.log` };
+    }
+  },
+  tr_up: {
+    label: "tr '[:lower:]' '[:upper:]' — ВЕЛИКІ ЛІТЕРИ",
+    hasPattern: false,
+    patLabel: '',
+    patDefault: '',
+    explain: () => `tr замінює кожну малу літеру на відповідну велику`,
+    run: (lines) => {
+      return { html: lines.map(l => l.toUpperCase()).join('\n'), cmd: `cat file.log | tr '[:lower:]' '[:upper:]'` };
+    }
+  },
+  awk: {
+    label: "awk '{print $1}' — вивести 1-ше поле",
+    hasPattern: false,
+    patLabel: '',
+    patDefault: '',
+    explain: () => `awk бере <b>1-ше поле</b> (дату) з кожного рядка. $1 = перше слово, $2 = друге і т.д.`,
+    run: (lines) => {
+      const res = lines.map(l => l.split(/\s+/)[0] || '').filter(Boolean);
+      return { html: res.join('\n'), cmd: `awk '{print $1}' file.log` };
+    }
+  }
+};
+
+let currentTool = 'grep';
+
+// Render tool buttons
+const pgToolsEl = document.getElementById('pg-tools');
+pgToolsEl.innerHTML = '';
+Object.entries(PG_TOOLS).forEach(([id, def]) => {
+  const btn = document.createElement('button');
+  btn.className = 'pg-tool' + (id === currentTool ? ' on' : '');
+  btn.textContent = def.label;
+  btn.dataset.id = id;
+  btn.addEventListener('click', () => {
+    currentTool = id;
+    document.querySelectorAll('.pg-tool').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    const d = PG_TOOLS[id];
+    const patWrap = document.getElementById('pg-pattern-wrap');
+    patWrap.style.display = d.hasPattern ? 'flex' : 'none';
+    document.getElementById('pg-pat-label').textContent = d.patLabel;
+    if (d.hasPattern) document.getElementById('pg-pat').value = d.patDefault;
+    runPlayground();
+  });
+  pgToolsEl.appendChild(btn);
+});
+
+function runPlayground() {
+  const lines = document.getElementById('pg-input').value.split('\n');
+  const pat = document.getElementById('pg-pat').value;
+  const def = PG_TOOLS[currentTool];
+  const result = def.run(lines, pat);
+  document.getElementById('pg-out').innerHTML = result.html;
+  document.getElementById('pg-cmd').innerHTML = `<span class="prm">$</span> ${result.cmd}`;
+  document.getElementById('pg-explain').innerHTML = def.explain(pat);
+}
+
+document.getElementById('pg-input').addEventListener('input', runPlayground);
+document.getElementById('pg-pat').addEventListener('input', runPlayground);
+
+// Initial render
+document.getElementById('pg-pattern-wrap').style.display = 'flex';
+runPlayground();
+
+/* ════════════════════════════════════════════
+   REGEX PANEL
+════════════════════════════════════════════ */
+const REGEX_TOKENS = [
+  { sym: '.', meaning: 'будь-який символ (крім \\n)' },
+  { sym: '^', meaning: 'початок рядка' },
+  { sym: '$', meaning: 'кінець рядка' },
+  { sym: '*', meaning: '0 або більше повторень' },
+  { sym: '+', meaning: '1 або більше повторень' },
+  { sym: '?', meaning: '0 або 1 (опціонально)' },
+  { sym: '[abc]', meaning: 'один з символів a, b або c' },
+  { sym: '[^abc]', meaning: 'будь-який КРІМ a, b, c' },
+  { sym: '[0-9]', meaning: 'будь-яка цифра' },
+  { sym: '[a-z]', meaning: 'будь-яка мала літера' },
+  { sym: 'a|b', meaning: 'a АБО b' },
+  { sym: '(abc)', meaning: 'група символів' },
+  { sym: '{3}', meaning: 'рівно 3 повторення' },
+  { sym: '{2,5}', meaning: 'від 2 до 5 повторень' },
+  { sym: '\\b', meaning: 'межа слова' },
+  { sym: '\\w', meaning: 'буква/цифра/підкреслення' },
+];
+
+const rpGrid = document.getElementById('rp-grid');
+REGEX_TOKENS.forEach(t => {
+  const el = document.createElement('div');
+  el.className = 'rp-chip';
+  el.innerHTML = `<span class="rp-sym">${t.sym}</span><span class="rp-meaning">${t.meaning}</span>`;
+  el.addEventListener('click', () => {
+    const inp = document.getElementById('rp-inp');
+    inp.value += t.sym;
+    inp.focus();
+    testRegex();
+  });
+  rpGrid.appendChild(el);
+});
+
+const TEST_LINE = '2024-01-15 ERROR Failed login from 192.168.1.5 port 22';
+
+function testRegex() {
+  const p = document.getElementById('rp-inp').value.trim();
+  const el = document.getElementById('rp-res');
+  if (!p) { el.innerHTML = 'введи regex вище'; return; }
+  let re;
+  try { re = new RegExp(p, 'g'); } catch(e) { el.innerHTML = '<span class="fail">✗ невірний regex: ' + e.message + '</span>'; return; }
+  if (re.test(TEST_LINE)) {
+    const hl = TEST_LINE.replace(new RegExp(p, 'g'), m => `<span class="mat">${m}</span>`);
+    el.innerHTML = '✓ збіг: ' + hl;
+  } else {
+    el.innerHTML = '<span class="fail">✗ немає збігу у тестовому рядку</span>';
+  }
+}
+
+document.getElementById('rp-inp').addEventListener('input', testRegex);
+
+/* ════════════════════════════════════════════
+   PIPE COMPOSER
+════════════════════════════════════════════ */
+const PIPE_OPTIONS = [
+  { label: 'grep "..."',       tmpl: (a) => `grep "${a}"`,           needsArg: true,  argPlaceholder: 'ERROR' },
+  { label: 'grep -v "..."',    tmpl: (a) => `grep -v "${a}"`,        needsArg: true,  argPlaceholder: 'INFO' },
+  { label: 'grep -E "..."',    tmpl: (a) => `grep -E "${a}"`,        needsArg: true,  argPlaceholder: 'ERROR|WARN' },
+  { label: 'cut -d" " -fN',   tmpl: (a) => `cut -d' ' -f${a}`,     needsArg: true,  argPlaceholder: '2' },
+  { label: "awk '{print $N}'", tmpl: (a) => `awk '{print $${a}}'`,  needsArg: true,  argPlaceholder: '1' },
+  { label: "sed 's/A/B/g'",   tmpl: (a) => `sed 's/${a}//'`,       needsArg: true,  argPlaceholder: 'ERROR/FAIL' },
+  { label: 'sort',             tmpl: ()  => 'sort',                  needsArg: false },
+  { label: 'sort -rn',         tmpl: ()  => 'sort -rn',              needsArg: false },
+  { label: 'uniq',             tmpl: ()  => 'uniq',                  needsArg: false },
+  { label: 'uniq -c',          tmpl: ()  => 'uniq -c',              needsArg: false },
+  { label: 'head -N',          tmpl: (a) => `head -${a}`,           needsArg: true,  argPlaceholder: '10' },
+  { label: 'tail -N',          tmpl: (a) => `tail -${a}`,           needsArg: true,  argPlaceholder: '20' },
+  { label: 'tail -f',          tmpl: ()  => 'tail -f',              needsArg: false },
+  { label: 'wc -l',            tmpl: ()  => 'wc -l',                needsArg: false },
+  { label: 'tr A B',           tmpl: (a) => `tr ${a}`,              needsArg: true,  argPlaceholder: "'a' 'A'" },
+];
+
+let pipeStages = [
+  { isSource: true, file: 'app.log' },
+  { optIdx: 0, arg: 'ERROR' },
+  { optIdx: 7, arg: '' },
+  { optIdx: 9, arg: '' },
+  { optIdx: 8, arg: '' },
+];
+
+function renderPipeComposer() {
+  const container = document.getElementById('pp-stages');
+  container.innerHTML = '';
+
+  pipeStages.forEach((s, i) => {
+    if (i > 0) {
+      const pipe = document.createElement('span');
+      pipe.className = 'pp-pipe';
+      pipe.textContent = '|';
+      container.appendChild(pipe);
+    }
+
+    const el = document.createElement('div');
+    el.className = 'pp-stage';
+
+    if (s.isSource) {
+      // Source: cat <file>
+      el.innerHTML = `<span style="font-family:var(--mono);font-size:12px;color:var(--cyan)">cat</span>`;
+      const inp = document.createElement('input');
+      inp.value = s.file;
+      inp.placeholder = 'file.log';
+      inp.style.width = '100px';
+      inp.addEventListener('input', () => { pipeStages[i].file = inp.value; updatePipeOut(); });
+      el.appendChild(inp);
+    } else {
+      // Select
+      const sel = document.createElement('select');
+      PIPE_OPTIONS.forEach((opt, oi) => {
+        const o = document.createElement('option');
+        o.value = oi;
+        o.textContent = opt.label;
+        if (oi === s.optIdx) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', () => {
+        pipeStages[i].optIdx = parseInt(sel.value);
+        pipeStages[i].arg = '';
+        renderPipeComposer();
+      });
+      el.appendChild(sel);
+
+      // Arg input if needed
+      const opt = PIPE_OPTIONS[s.optIdx];
+      if (opt.needsArg) {
+        const inp = document.createElement('input');
+        inp.value = s.arg;
+        inp.placeholder = opt.argPlaceholder || '...';
+        inp.addEventListener('input', () => { pipeStages[i].arg = inp.value; updatePipeOut(); });
+        el.appendChild(inp);
+      }
+
+      // Remove button (not first)
+      const rm = document.createElement('button');
+      rm.className = 'pp-rmbtn';
+      rm.textContent = '×';
+      rm.addEventListener('click', () => { pipeStages.splice(i, 1); renderPipeComposer(); });
+      el.appendChild(rm);
+    }
+
+    container.appendChild(el);
+  });
+
+  updatePipeOut();
+}
+
+function updatePipeOut() {
+  const parts = pipeStages.map((s, i) => {
+    if (s.isSource) return 'cat ' + (s.file || 'file.log');
+    const opt = PIPE_OPTIONS[s.optIdx];
+    return opt ? opt.tmpl(s.arg || opt.argPlaceholder || '') : '';
+  }).filter(Boolean);
+  document.getElementById('pp-out').textContent = parts.join(' | ');
+}
+
+function addPipeStage() {
+  pipeStages.push({ optIdx: 0, arg: '' });
+  renderPipeComposer();
+}
+
+function copyPipe() {
+  const txt = document.getElementById('pp-out').textContent;
+  navigator.clipboard.writeText(txt).catch(() => {});
+  const btn = document.querySelector('.pp-copybtn');
+  const orig = btn.textContent;
+  btn.textContent = '✓ скопійовано';
+  setTimeout(() => btn.textContent = orig, 1400);
+}
+
+renderPipeComposer();
+
+/* ════════════════════════════════════════════
+   RECIPES
+════════════════════════════════════════════ */
+const RECIPES = [
+  {
+    name: 'Топ IP за кількістю запитів',
+    desc: 'Хто найбільше стукається до сервера? Берем 1-ше поле (IP), рахуємо і сортуємо.',
+    cmd: `awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -10`,
+    steps: ['awk → витягує IP (1-ше поле)', 'sort → збирає однакові IP поруч', 'uniq -c → рахує кожен', 'sort -rn → від найбільшого', 'head -10 → топ 10']
+  },
+  {
+    name: 'Брутфорс SSH — невдалі входи по IP',
+    desc: 'Знайти IP-адреси які намагаються підібрати пароль по SSH.',
+    cmd: `grep "Failed password" /var/log/auth.log | awk '{print $11}' | sort | uniq -c | sort -rn`,
+    steps: ['grep → тільки рядки з "Failed password"', 'awk $11 → 11-те поле = IP-адреса', 'sort | uniq -c | sort -rn → топ атакуючих']
+  },
+  {
+    name: 'HTTP помилки 4xx/5xx з nginx',
+    desc: 'Знайти проблемні URL за кодами помилок в nginx access.log.',
+    cmd: `awk '$9 >= 400 {print $9, $7}' /var/log/nginx/access.log | sort | uniq -c | sort -rn`,
+    steps: ['$9 = HTTP статус-код (400, 404, 500...)', '$7 = URL запиту', 'відфільтровуємо тільки помилки і рахуємо']
+  },
+  {
+    name: 'Витягти всі унікальні IP з файлу',
+    desc: 'Знайти і вивести список всіх унікальних IP-адрес у будь-якому тексті.',
+    cmd: `grep -Eo "[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}" file.log | sort -u`,
+    steps: ['-E = extended regex', '-o = виводити тільки знайдений збіг (не весь рядок)', 'sort -u = сортувати і залишити унікальні']
+  },
+  {
+    name: 'Прибрати коментарі і порожні рядки',
+    desc: 'Отримати чистий конфіг без рядків-коментарів (#) і пустих рядків.',
+    cmd: `grep -v "^#" config.txt | grep -v "^$"`,
+    steps: ['^# = рядки що починаються з #', '^$ = порожні рядки', 'два grep -v послідовно виключають обидва типи']
+  },
+  {
+    name: 'Моніторинг помилок в реальному часі',
+    desc: 'Стежити за логом і бачити тільки помилки — в реальному часі, як вони з\'являються.',
+    cmd: `tail -f /var/log/syslog | grep --line-buffered -i "error\\|fail\\|crit"`,
+    steps: ['tail -f → виводить нові рядки файлу в реальному часі', '--line-buffered → не буферизувати (показувати одразу)', '-i "error|fail|crit" → будь-які помилки без урахування регістру']
+  },
+];
+
+const recipesGrid = document.getElementById('recipes-grid');
+RECIPES.forEach(r => {
+  const card = document.createElement('div');
+  card.className = 'recipe-card';
+  const stepsHtml = r.steps.map(s => `• ${s}`).join('\n');
+  card.innerHTML = `
+    <div class="recipe-name">${r.name}</div>
+    <div class="recipe-desc">${r.desc}</div>
+    <div class="cmdline">
+      <span class="cmdline-prm">$</span>
+      <span class="cmdline-txt" style="font-size:12px">${r.cmd}</span>
+      <button class="cpbtn" data-cmd="${r.cmd.replace(/"/g,'&quot;')}">copy</button>
+    </div>
+    <div class="recipe-steps">${stepsHtml}</div>
+  `;
+  // Attach copy handler safely (avoid inline onclick with special chars)
+  card.querySelector('.cpbtn').addEventListener('click', function() {
+    cp(this, r.cmd);
+  });
+  recipesGrid.appendChild(card);
+});
+
+/* ════════════════════════════════════════════
+   SCROLL SPY
+════════════════════════════════════════════ */
+const SEC_IDS = ['grep', 'sed', 'cut', 'tr', 'awk', 'sortuniq', 'pipes'];
+const navBtns = document.querySelectorAll('.tnav-btn');
+
+const spyObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting && e.intersectionRatio >= 0.2) {
+      const id = e.target.id;
+      const idx = SEC_IDS.indexOf(id);
+      if (idx >= 0) {
+        navBtns.forEach((b, i) => b.classList.toggle('on', i === idx));
+      }
+    }
+  });
+}, { threshold: 0.2, rootMargin: '-60px 0px -40% 0px' });
+
+SEC_IDS.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) spyObserver.observe(el);
+});
+</script>
+</body>
+</html>

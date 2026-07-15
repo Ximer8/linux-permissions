@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ximer.dev // Security & Linux Hub</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Inter:wght@300;400;600;800&display=swap');
+
+  :root {
+    --bg-base: #08090c;
+    --bg-surface: #0f111a;
+    --bg-card: #141724;
+    --border-dim: #1e2235;
+    --border-glow: #00f0ff;
+    --neon-blue: #00f0ff;
+    --neon-green: #39ff14;
+    --text-primary: #e2e8f0;
+    --text-muted: #64748b;
+    --font-sans: 'Inter', sans-serif;
+    --font-mono: 'Fira Code', monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Cyber Grid Background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background-image:
+      linear-gradient(rgba(30, 34, 53, 0.2) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30, 34, 53, 0.2) 1px, transparent 1px);
+    background-size: 30px 30px;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* Top glow effect */
+  body::after {
+    content: '';
+    position: absolute;
+    top: -200px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(0, 240, 255, 0.08) 0%, transparent 70%);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+
+  /* Header Styles */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-dim);
+    padding-bottom: 20px;
+    margin-bottom: 40px;
+  }
+
+  .brand {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: 700;
+    text-decoration: none;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand span {
+    color: var(--neon-blue);
+    text-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
+  }
+
+  .status-tag {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--neon-green);
+    background: rgba(57, 255, 20, 0.05);
+    border: 1px solid rgba(57, 255, 20, 0.2);
+    padding: 4px 12px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-tag::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: var(--neon-green);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--neon-green);
+    display: inline-block;
+  }
+
+  /* Static Info Panel (Safe & Modern replacement) */
+  .info-panel {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-dim);
+    border-radius: 8px;
+    padding: 30px;
+    margin-bottom: 40px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  @media (min-width: 768px) {
+    .info-panel {
+      flex-direction: row;
+      align-items: center;
+      gap: 40px;
+    }
+  }
+
+  .panel-graphic {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--neon-blue);
+    line-height: 1.2;
+    user-select: none;
+    white-space: pre;
+  }
+
+  .panel-content {
+    flex-grow: 1;
+  }
+
+  .panel-title {
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+
+  .panel-title span {
+    color: var(--neon-blue);
+  }
+
+  .panel-text {
+    font-size: 15px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    max-width: 600px;
+  }
+
+  .system-specs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    border-top: 1px solid var(--border-dim);
+    padding-top: 20px;
+  }
+
+  .spec-item {
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .spec-label {
+    color: var(--text-muted);
+  }
+
+  .spec-value {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  /* Grid of Cards */
+  .grid-title {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 20px;
+    letter-spacing: 0.05em;
+    font-family: var(--font-mono);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .grid-title::after {
+    content: '';
+    flex-grow: 1;
+    height: 1px;
+    background: var(--border-dim);
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    margin-bottom: 60px;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: 6px;
+    padding: 24px;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 2px;
+    background: transparent;
+    transition: background-color 0.25s;
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(0, 240, 255, 0.3);
+    box-shadow: 0 8px 24px rgba(0, 240, 255, 0.05);
+  }
+
+  .card:hover::before {
+    background: var(--neon-blue);
+  }
+
+  .card-icon {
+    font-size: 24px;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .card-arrow {
+    color: var(--neon-blue);
+    transition: transform 0.25s;
+  }
+
+  .card:hover .card-arrow {
+    transform: translateX(4px);
+  }
+
+  .card-desc {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border-dim);
+    padding-top: 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  footer a {
+    color: var(--neon-blue);
+    text-decoration: none;
+  }
+
+  footer a:hover {
+    text-decoration: underline;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <a href="#" class="brand">XMR<span>@</span>123:~$</a>
+  </header>
+
+  <!-- STATIC INFO PANEL (Safe & Modern replacement) -->
+  <div class="info-panel">
+    <div class="panel-graphic">
+ _-_
+/   \
+\. _./
+/   \
+\_-_/
+    </div>
+    <div class="panel-content">
+      <p class="panel-text">Просто шпаргалочка</p>
+    </div>
+  </div>
+
+  <!-- GUIDES HUB -->
+  <h2 class="grid-title">ШПАРГАЛКИ ТА УТИЛІТИ</h2>
+  <div class="cards-grid">
+
+    <!-- CARD 1 -->
+    <a href="permissions.html" class="card">
+      <div class="card-icon">🔒</div>
+      <h3 class="card-title">chmod calculator <span class="card-arrow">→</span></h3>
+      <p class="card-desc">Інтерактивний візуальний конструктор прав доступу Linux (rwx, octal, chmod).</p>
+    </a>
+
+    <!-- CARD 2 -->
+    <a href="text-tools.html" class="card">
+      <div class="card-icon">⚙️</div>
+      <h3 class="card-title">text processors <span class="card-arrow">→</span></h3>
+      <p class="card-desc">Гайд та інтерактивний майданчик для grep, sed, awk та обробки тексту.</p>
+    </a>
+
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div>Lol - powered by <a href="https://github.com/Ximer8" target="_blank">@ximer8</a></div>
+  </footer>
+
+</div>
+
+</body>
+</html>
