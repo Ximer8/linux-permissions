@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIM Cheatsheet // ximer.dev</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap');
+:root {
+  --bg:#0A0F1E; --bg2:#0F1628; --bg3:#141C35; --bg4:#1A2340;
+  --border:#1E2A4A; --border2:#263354;
+  --cyan:#00D4FF; --cyan-d:rgba(0,212,255,.08); --cyan-m:rgba(0,212,255,.3);
+  --green:#00FF94; --green-d:rgba(0,255,148,.08);
+  --amber:#FFB800; --amber-d:rgba(255,184,0,.1);
+  --red:#FF4D6A; --red-d:rgba(255,77,106,.1);
+  --purple:#B985FF; --purple-d:rgba(185,133,255,.1);
+  --text:#C8D8F0; --muted:#5A7099; --dim:#3A5070;
+  --mono:'JetBrains Mono',monospace; --sans:'Inter',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.6;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:40px 40px;opacity:.18;pointer-events:none;z-index:0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+
+/* SITE NAV */
+.site-nav{display:flex;justify-content:space-between;align-items:center;padding:10px 0;margin-bottom:8px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px}
+.snav-home{font-family:var(--mono);font-size:12px;color:var(--cyan);text-decoration:none;transition:color .15s}
+.snav-home:hover{color:#fff}
+.snav-links{display:flex;align-items:center;gap:6px}
+.snav-link{font-family:var(--mono);font-size:11px;color:var(--muted);text-decoration:none;padding:3px 8px;border-radius:3px;border:1px solid transparent;transition:all .15s}
+.snav-link:hover{color:var(--text);border-color:var(--border2)}
+.snav-link.active{color:var(--cyan);border-color:var(--cyan-m);background:var(--cyan-d)}
+.snav-sep{color:var(--dim);font-size:10px}
+
+/* HEADER */
+header{padding:22px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--border)}
+.logo{font-family:var(--mono);font-size:12px;color:var(--muted)}.logo span{color:var(--cyan)}
+.hbadge{font-family:var(--mono);font-size:10px;color:var(--cyan);border:1px solid var(--cyan-m);padding:3px 9px;border-radius:3px;background:var(--cyan-d);letter-spacing:.08em}
+
+/* HERO */
+.hero{padding:44px 0 32px}
+.hero-eye{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px}
+.hero-h1{font-family:var(--mono);font-size:clamp(22px,4vw,38px);font-weight:700;color:#fff;line-height:1.2;margin-bottom:8px}
+.hero-h1 .cy{color:var(--cyan)}.hero-h1 .am{color:var(--amber)}.hero-h1 .gr{color:var(--green)}.hero-h1 .pu{color:var(--purple)}
+.hero-sub{font-size:14px;color:var(--muted);max-width:600px;margin-bottom:28px;line-height:1.7}
+
+/* VIM MODE INDICATOR */
+.mode-display{display:inline-flex;align-items:center;gap:12px;font-family:var(--mono);font-size:clamp(16px,3vw,24px);font-weight:700;margin:20px 0;padding:16px 28px;background:var(--bg2);border:1px solid var(--border2);border-radius:6px;position:relative}
+.mode-display::before{content:'~ vim';position:absolute;top:-1px;left:-1px;right:-1px;font-size:11px;font-family:var(--mono);color:var(--dim);background:var(--bg3);border:1px solid var(--border);border-radius:6px 6px 0 0;padding:4px 12px;letter-spacing:.05em}
+.mode-display{padding-top:38px}
+.mode-label{padding:4px 12px;border-radius:4px;font-size:13px;font-weight:600}
+.mode-normal{background:var(--cyan-d);color:var(--cyan);border:1px solid var(--cyan-m)}
+.mode-insert{background:var(--green-d);color:var(--green);border:1px solid rgba(0,255,148,.3)}
+.mode-visual{background:var(--purple-d);color:var(--purple);border:1px solid rgba(185,133,255,.3)}
+.mode-cmd{background:var(--amber-d);color:var(--amber);border:1px solid rgba(255,184,0,.3)}
+.vim-cursor{display:inline-block;width:2px;height:1.1em;background:var(--cyan);animation:blink 1s step-end infinite;vertical-align:middle;margin-left:4px}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* STICKY NAV */
+.tool-nav{position:sticky;top:0;z-index:20;background:rgba(10,15,30,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);margin-bottom:36px}
+.tool-nav-inner{display:flex;overflow-x:auto;scrollbar-width:none}
+.tool-nav-inner::-webkit-scrollbar{display:none}
+.tnav-btn{font-family:var(--mono);font-size:12px;font-weight:500;padding:13px 18px;background:none;border:none;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:color .12s,border-color .12s}
+.tnav-btn:hover{color:var(--text)}
+.tnav-btn.on{color:var(--cyan);border-bottom-color:var(--cyan)}
+
+/* SECTION */
+.tsec{margin-bottom:56px;scroll-margin-top:52px}
+.tsec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:4px;flex-wrap:wrap}
+.tsec-name{font-family:var(--mono);font-size:28px;font-weight:700;color:#fff}
+.tsec-tagline{font-size:13px;color:var(--muted)}
+.tsec-divider{height:1px;background:var(--border);margin-bottom:6px}
+.tsec-explain{font-size:13px;color:var(--muted);line-height:1.7;max-width:720px;margin-bottom:20px;padding:12px 16px;background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--amber);border-radius:0 6px 6px 0}
+.tsec-explain b{color:var(--text)}
+.tsec-explain code{font-family:var(--mono);font-size:12px;color:var(--amber)}
+
+/* CARDS */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:14px}
+@media(max-width:520px){.cards{grid-template-columns:1fr}}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:11px;transition:border-color .12s}
+.card:hover{border-color:var(--border2)}
+.card.wide{grid-column:1/-1}
+
+/* Card anatomy */
+.card-title{font-size:14px;font-weight:600;color:#fff;line-height:1.4}
+.card-body{font-size:13px;color:var(--muted);line-height:1.65}
+.card-body code{font-family:var(--mono);font-size:12px;color:var(--amber)}
+.card-body b{color:var(--text)}
+
+.card-tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-family:var(--mono);font-size:10px;letter-spacing:.05em;padding:2px 8px;border-radius:3px;border:1px solid;white-space:nowrap}
+.tc{background:var(--cyan-d);color:var(--cyan);border-color:var(--cyan-m)}
+.tg{background:var(--green-d);color:var(--green);border-color:rgba(0,255,148,.3)}
+.ta{background:var(--amber-d);color:var(--amber);border-color:rgba(255,184,0,.3)}
+.tr{background:var(--red-d);color:var(--red);border-color:rgba(255,77,106,.3)}
+.tp{background:var(--purple-d);color:var(--purple);border-color:rgba(185,133,255,.3)}
+
+/* Command line */
+.cmdline{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:10px 12px;display:flex;align-items:flex-start;gap:8px}
+.cmdline-prm{font-family:var(--mono);font-size:13px;color:var(--dim);flex-shrink:0;padding-top:1px}
+.cmdline-txt{font-family:var(--mono);font-size:13px;color:var(--cyan);flex:1;word-break:break-all;line-height:1.6}
+.cmdline-txt .kw{color:var(--cyan)}
+.cmdline-txt .fl{color:var(--purple)}
+.cmdline-txt .va{color:var(--green)}
+.cmdline-txt .fi{color:var(--amber)}
+
+/* KEY display */
+.key{display:inline-block;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--cyan);background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:2px 8px;margin:1px 2px;min-width:26px;text-align:center}
+.key.green{color:var(--green);border-color:rgba(0,255,148,.3)}
+.key.amber{color:var(--amber);border-color:rgba(255,184,0,.3)}
+.key.purple{color:var(--purple);border-color:rgba(185,133,255,.3)}
+.key.red{color:var(--red);border-color:rgba(255,77,106,.3)}
+
+/* Key grid */
+.key-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+@media(max-width:480px){.key-grid{grid-template-columns:1fr}}
+.key-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:6px}
+.key-item .keys{flex-shrink:0;min-width:70px}
+.key-item .desc{font-size:12px;color:var(--muted);line-height:1.5}
+.key-item .desc b{color:var(--text)}
+
+/* Mode box */
+.mode-box{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:20px;margin-bottom:20px}
+.mode-box-title{font-family:var(--mono);font-size:13px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.mode-box-title .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.mode-box-title .dot.cyan{background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+.mode-box-title .dot.green{background:var(--green);box-shadow:0 0 6px var(--green)}
+.mode-box-title .dot.purple{background:var(--purple);box-shadow:0 0 6px var(--purple)}
+.mode-box-title .dot.amber{background:var(--amber);box-shadow:0 0 6px var(--amber)}
+
+/* IO example box */
+.io-box{background:var(--bg3);border:1px solid var(--border);border-radius:5px;overflow:hidden}
+.io-row{padding:9px 12px;font-family:var(--mono);font-size:12px;line-height:1.7}
+.io-row+.io-row{border-top:1px solid var(--border)}
+.io-lbl{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:3px}
+.io-in{color:var(--muted)}
+.io-out{color:var(--green)}
+
+/* Combo table */
+.combo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+@media(max-width:480px){.combo-grid{grid-template-columns:1fr}}
+.combo-item{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.combo-keys{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--amber)}
+.combo-desc{font-size:12px;color:var(--muted);line-height:1.5}
+.combo-desc b{color:var(--text)}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:22px 0 36px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+footer .fl{font-family:var(--mono);font-size:11px;color:var(--dim)}
+footer .fl a{color:var(--cyan);text-decoration:none}
+.gh-link{font-family:var(--mono);font-size:11px;color:var(--cyan);border:1px solid var(--cyan-m);padding:6px 14px;border-radius:4px;background:var(--cyan-d);text-decoration:none;transition:all .15s}
+.gh-link:hover{background:rgba(0,212,255,.14)}
+
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- SITE NAV -->
+<nav class="site-nav">
+  <a href="index.html" class="snav-home">← Головна</a>
+  <div class="snav-links">
+    <a href="permissions.html" class="snav-link">permissions</a>
+    <span class="snav-sep">·</span>
+    <a href="text-tools.html" class="snav-link">text tools</a>
+    <span class="snav-sep">·</span>
+    <a href="vim.html" class="snav-link active">vim</a>
+  </div>
+</nav>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">// <span>vim</span> — ультра шпаргалка</div>
+  <div class="hbadge">normal · insert · visual · command</div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eye">// text editor mastery</div>
+  <h1 class="hero-h1"><span class="cy">VIM</span> — <span class="am">ультра</span> шпаргалка</h1>
+  <p class="hero-sub">Все що потрібно знати про VIM, розжовано українською. Від базової навігації до макросів і вікон. Кожна клавіша пояснена простою мовою.</p>
+
+  <div class="mode-display">
+    <span class="mode-label mode-normal">NORMAL</span>
+    <span class="mode-label mode-insert">INSERT</span>
+    <span class="mode-label mode-visual">VISUAL</span>
+    <span class="mode-label mode-cmd">COMMAND</span>
+    <span class="vim-cursor"></span>
+  </div>
+</section>
+
+<!-- STICKY NAV -->
+<nav class="tool-nav">
+  <div class="tool-nav-inner">
+    <button class="tnav-btn on" onclick="goTo('modes',this)">Режими</button>
+    <button class="tnav-btn" onclick="goTo('nav',this)">Навігація</button>
+    <button class="tnav-btn" onclick="goTo('edit',this)">Редагування</button>
+    <button class="tnav-btn" onclick="goTo('search',this)">Пошук</button>
+    <button class="tnav-btn" onclick="goTo('visual',this)">Visual</button>
+    <button class="tnav-btn" onclick="goTo('files',this)">Файли</button>
+    <button class="tnav-btn" onclick="goTo('windows',this)">Вікна</button>
+    <button class="tnav-btn" onclick="goTo('macros',this)">Макроси</button>
+    <button class="tnav-btn" onclick="goTo('combos',this)">Комбо</button>
+    <button class="tnav-btn" onclick="goTo('config',this)">Конфіг</button>
+  </div>
+</nav>
+
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECTION: MODES -->
+<!-- ═══════════════════════════════════════════════ -->
+<section class="tsec" id="modes">
+  <div class="tsec-head">
+    <h2 class="tsec-name">Режими</h2>
+    <span class="tsec-tagline">Головна концепція VIM</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    VIM працює в <b>різних режимах</b> — це його суперсила. Замість того щоб тримати Ctrl/Alt для кожної дії, ти <b>перемикаєш режим</b> і кожна клавіша робить різне. Як коробка передач в машині — на кожній передачі педалі роблять різне.
+  </div>
+
+  <div class="mode-box">
+    <div class="mode-box-title"><span class="dot cyan"></span> <span style="color:var(--cyan)">NORMAL MODE</span> — режим за замовчуванням</div>
+    <div class="card-body">
+      Коли ти відкриваєш VIM — ти в <b>Normal mode</b>. Тут ти <b>НЕ друкуєш текст</b>, а <b>керуєш</b> ним: навігація, копіювання, видалення, заміна. Кожна клавіша — це команда.<br><br>
+      <b>Як потрапити:</b> натисни <code>Esc</code> з будь-якого іншого режиму.<br>
+      <b>Аналогія:</b> ти дивишся на текст і віддаєш команди, як диригент оркестру.
+    </div>
+  </div>
+
+  <div class="mode-box">
+    <div class="mode-box-title"><span class="dot green"></span> <span style="color:var(--green)">INSERT MODE</span> — режим введення</div>
+    <div class="card-body">
+      Тут ти <b>друкуєш текст</b>, як у звичайному редакторі (Notepad, VS Code). Клавіші вводять символи.<br><br>
+      <b>Як потрапити:</b> натисни <code>i</code>, <code>a</code>, <code>o</code> або інші команди вставки з Normal mode.<br>
+      <b>Як вийти:</b> натисни <code>Esc</code> щоб повернутися в Normal mode.<br>
+      <b>Аналогія:</b> ти взяв ручку і пишеш текст на папері.
+    </div>
+  </div>
+
+  <div class="mode-box">
+    <div class="mode-box-title"><span class="dot purple"></span> <span style="color:var(--purple)">VISUAL MODE</span> — режим виділення</div>
+    <div class="card-body">
+      Тут ти <b>виділяєш текст</b>, як мишкою в звичайному редакторі. Потім можеш скопіювати, видалити, замінити виділене.<br><br>
+      <b>Як потрапити:</b> натисни <code>v</code> (посимвольно), <code>V</code> (рядками), <code>Ctrl+v</code> (блочно).<br>
+      <b>Як вийти:</b> натисни <code>Esc</code>.<br>
+      <b>Аналогія:</b> ти виділяєш текст маркером перед тим як щось з ним зробити.
+    </div>
+  </div>
+
+  <div class="mode-box">
+    <div class="mode-box-title"><span class="dot amber"></span> <span style="color:var(--amber)">COMMAND-LINE MODE</span> — режим команд</div>
+    <div class="card-body">
+      Тут ти вводиш <b>команди</b> в рядку внизу екрана. Зберегти файл, вийти, знайти і замінити, налаштування.<br><br>
+      <b>Як потрапити:</b> натисни <code>:</code> з Normal mode.<br>
+      <b>Як вийти:</b> натисни <code>Esc</code> або <code>Enter</code> (щоб виконати команду).<br>
+      <b>Аналогія:</b> ти відкрив командний рядок всередині редактора.
+    </div>
+  </div>
+
+  <div class="card wide">
+    <div class="card-title">🔄 Схема переходів між режимами</div>
+    <div class="card-body" style="font-family:var(--mono);font-size:12px;line-height:2;color:var(--text);">
+      <span style="color:var(--cyan)">NORMAL</span> → <code>i/a/o</code> → <span style="color:var(--green)">INSERT</span> → <code>Esc</code> → <span style="color:var(--cyan)">NORMAL</span><br>
+      <span style="color:var(--cyan)">NORMAL</span> → <code>v/V/Ctrl+v</code> → <span style="color:var(--purple)">VISUAL</span> → <code>Esc</code> → <span style="color:var(--cyan)">NORMAL</span><br>
+      <span style="color:var(--cyan)">NORMAL</span> → <code>:</code> → <span style="color:var(--amber)">COMMAND</span> → <code>Enter/Esc</code> → <span style="color:var(--cyan)">NORMAL</span><br><br>
+      <span style="color:var(--dim)">// Esc — завжди повертає тебе в Normal mode. Заблукав? Тисни Esc!</span>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECTION: NAVIGATION -->
+<!-- ═══════════════════════════════════════════════ -->
+<section class="tsec" id="nav">
+  <div class="tsec-head">
+    <h2 class="tsec-name">Навігація</h2>
+    <span class="tsec-tagline">Рух по файлу без мишки</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    В Normal mode кожна клавіша — це <b>команда руху</b>. Ти можеш переміщатися по тексту з неймовірною швидкістю. <b>Всі ці клавіші працюють тільки в Normal mode</b> (натисни <code>Esc</code> спочатку).
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--cyan);margin-bottom:14px">// Базовий рух</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key">h</span></div>
+      <div class="desc"><b>← ліворуч</b> на один символ. Як стрілка вліво.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">j</span></div>
+      <div class="desc"><b>↓ вниз</b> на один рядок. Запам'ятай: j схожа на стрілку вниз.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">k</span></div>
+      <div class="desc"><b>↑ вгору</b> на один рядок.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">l</span></div>
+      <div class="desc"><b>→ праворуч</b> на один символ. Як стрілка вправо.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--cyan);margin-bottom:14px">// Рух по словах</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key">w</span></div>
+      <div class="desc"><b>Наступне слово</b> (word). Курсор стрибає на початок наступного слова.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">b</span></div>
+      <div class="desc"><b>Попереднє слово</b> (back). Курсор стрибає назад на початок слова.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">e</span></div>
+      <div class="desc"><b>Кінець слова</b> (end). Курсор стрибає на останню букву поточного/наступного слова.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">W</span></div>
+      <div class="desc"><b>Наступне СЛОВО</b> (великими). Ігнорує розділові знаки, стрибає через пробіли.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--cyan);margin-bottom:14px">// Рух по рядку</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key">0</span></div>
+      <div class="desc"><b>Початок рядка</b> (нуль = позиція 0). Стрибає на перший символ.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">^</span></div>
+      <div class="desc"><b>Перший НЕ-пробільний символ</b> рядка. Ігнорує відступи.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">$</span></div>
+      <div class="desc"><b>Кінець рядка</b>. Стрибає на останній символ (як $ в regex).</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">f</span><span class="key amber">x</span></div>
+      <div class="desc"><b>Знайти символ</b> x у рядку. Наприклад <code>f.</code> — стрибнути до крапки.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--cyan);margin-bottom:14px">// Рух по файлу</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key green">gg</span></div>
+      <div class="desc"><b>Початок файлу</b>. Стрибає на перший рядок.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">G</span></div>
+      <div class="desc"><b>Кінець файлу</b>. Стрибає на останній рядок.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">42G</span></div>
+      <div class="desc"><b>Рядок 42</b>. Будь-яке число + G = стрибок на конкретний рядок.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">%</span></div>
+      <div class="desc"><b>Парна дужка</b>. Стрибає між ( ), [ ], { }.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">Ctrl+d</span></div>
+      <div class="desc"><b>Пів екрану вниз</b> (down). Швидка прокрутка.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">Ctrl+u</span></div>
+      <div class="desc"><b>Пів екрану вгору</b> (up). Швидка прокрутка.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">{</span></div>
+      <div class="desc"><b>Попередній абзац</b> (порожній рядок). Для навігації по блоках коду.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">}</span></div>
+      <div class="desc"><b>Наступний абзац</b> (порожній рядок).</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECTION: EDIT -->
+<!-- ═══════════════════════════════════════════════ -->
+<section class="tsec" id="edit">
+  <div class="tsec-head">
+    <h2 class="tsec-name">Редагування</h2>
+    <span class="tsec-tagline">Зміна тексту в Normal mode</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    Більшість команд редагування виконуються в <b>Normal mode</b>. Формула VIM: <code>оператор</code> + <code>рух</code> = дія. Наприклад: <code>d</code> (видалити) + <code>w</code> (слово) = <code>dw</code> (видалити слово).
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--green);margin-bottom:14px">// Вхід в INSERT mode</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key green">i</span></div>
+      <div class="desc"><b>Insert</b> — почати друкувати <b>перед</b> курсором.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">a</span></div>
+      <div class="desc"><b>Append</b> — почати друкувати <b>після</b> курсора.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">I</span></div>
+      <div class="desc"><b>Insert на початку</b> рядка (перший НЕ-пробільний символ).</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">A</span></div>
+      <div class="desc"><b>Append в кінці</b> рядка.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">o</span></div>
+      <div class="desc"><b>Open</b> — новий рядок <b>під</b> поточним, входить в Insert mode.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">O</span></div>
+      <div class="desc"><b>Open</b> — новий рядок <b>над</b> поточним, входить в Insert mode.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--red);margin-bottom:14px">// Видалення (delete)</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key red">x</span></div>
+      <div class="desc"><b>Видалити символ</b> під курсором. Як клавіша Delete.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key red">X</span></div>
+      <div class="desc"><b>Видалити символ</b> перед курсором. Як Backspace.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key red">dd</span></div>
+      <div class="desc"><b>Видалити весь рядок</b>. Найпоширеніша команда! Рядок копіюється в буфер.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key red">dw</span></div>
+      <div class="desc"><b>Видалити слово</b> від курсора до початку наступного слова.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key red">d$</span></div>
+      <div class="desc"><b>Видалити до кінця рядка</b>. Або скорочено: <code>D</code>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key red">d0</span></div>
+      <div class="desc"><b>Видалити до початку рядка</b>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key red">3dd</span></div>
+      <div class="desc"><b>Видалити 3 рядки</b>. Число перед командою = повторити N разів.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key red">dG</span></div>
+      <div class="desc"><b>Видалити до кінця файлу</b>. d + рух = видалити в напрямку руху.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--cyan);margin-bottom:14px">// Копіювання і вставка (yank &amp; put)</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key">yy</span></div>
+      <div class="desc"><b>Копіювати рядок</b> (yank). VIM називає копіювання "yank".</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">yw</span></div>
+      <div class="desc"><b>Копіювати слово</b> від курсора.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">y$</span></div>
+      <div class="desc"><b>Копіювати до кінця рядка</b>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">3yy</span></div>
+      <div class="desc"><b>Копіювати 3 рядки</b>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">p</span></div>
+      <div class="desc"><b>Вставити після</b> курсора (put). Те що видалив або скопіював.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">P</span></div>
+      <div class="desc"><b>Вставити перед</b> курсором.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--amber);margin-bottom:14px">// Заміна і зміна (change)</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key amber">r</span></div>
+      <div class="desc"><b>Замінити 1 символ</b> під курсором. Наприклад <code>rx</code> — замінити на x.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">R</span></div>
+      <div class="desc"><b>Replace mode</b> — друкуєш поверх тексту (як Insert/Overtype).</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">cw</span></div>
+      <div class="desc"><b>Замінити слово</b>. Видаляє слово і входить в Insert mode.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">cc</span></div>
+      <div class="desc"><b>Замінити весь рядок</b>. Очищує рядок і входить в Insert mode.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">C</span></div>
+      <div class="desc"><b>Замінити до кінця рядка</b>. Як <code>c$</code>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">s</span></div>
+      <div class="desc"><b>Замінити символ</b> під курсором і перейти в Insert mode.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--purple);margin-bottom:14px">// Скасування (undo / redo)</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key purple">u</span></div>
+      <div class="desc"><b>Undo</b> — скасувати останню дію. Можна тиснути багато разів.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key purple">Ctrl+r</span></div>
+      <div class="desc"><b>Redo</b> — повернути скасовану дію.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key purple">.</span></div>
+      <div class="desc"><b>Повторити</b> останню зміну. Супер корисно! Зробив дію → тиснеш крапку → повторюється.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key purple">J</span></div>
+      <div class="desc"><b>З'єднати рядки</b>. Приєднує наступний рядок до поточного.</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECTION: SEARCH -->
+<!-- ═══════════════════════════════════════════════ -->
+<section class="tsec" id="search">
+  <div class="tsec-head">
+    <h2 class="tsec-name">Пошук</h2>
+    <span class="tsec-tagline">Знайти і замінити</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    VIM має <b>потужний пошук</b> з підтримкою регулярних виразів. Пошук починається з Normal mode.
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--cyan);margin-bottom:14px">// Пошук по файлу</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key">/текст</span></div>
+      <div class="desc"><b>Шукати вперед</b>. Набираєш <code>/</code>, потім текст, потім Enter. Підсвічує знайдене.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">?текст</span></div>
+      <div class="desc"><b>Шукати назад</b>. Те саме, але шукає у зворотньому напрямку.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">n</span></div>
+      <div class="desc"><b>Наступне</b> знайдене. Стрибає до наступного збігу.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">N</span></div>
+      <div class="desc"><b>Попереднє</b> знайдене. Стрибає у зворотньому напрямку.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">*</span></div>
+      <div class="desc"><b>Знайти слово під курсором</b> (наступне). Супер зручно!</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">#</span></div>
+      <div class="desc"><b>Знайти слово під курсором</b> (попереднє).</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--amber);margin-bottom:14px">// Знайти і замінити</h3>
+  <div class="cards" style="margin-bottom:24px">
+    <div class="card wide">
+      <div class="card-title">Синтаксис заміни</div>
+      <div class="card-body">
+        Заміна працює через <b>Command mode</b> (починається з <code>:</code>).<br>
+        Формула: <code>:[діапазон]s/старе/нове/[флаги]</code>
+      </div>
+      <div class="io-box">
+        <div class="io-row">
+          <span class="io-lbl">замінити перше у рядку</span>
+          <span class="io-in">:s/old/new/</span>
+        </div>
+        <div class="io-row">
+          <span class="io-lbl">замінити ВСЕ у рядку</span>
+          <span class="io-in">:s/old/new/<span style="color:var(--amber)">g</span></span>
+        </div>
+        <div class="io-row">
+          <span class="io-lbl">замінити ВСЕ у ВСЬОМУ файлі</span>
+          <span class="io-in"><span style="color:var(--cyan)">:%s</span>/old/new/<span style="color:var(--amber)">g</span></span>
+        </div>
+        <div class="io-row">
+          <span class="io-lbl">замінити з підтвердженням (y/n)</span>
+          <span class="io-in">:%s/old/new/<span style="color:var(--amber)">gc</span></span>
+        </div>
+        <div class="io-row">
+          <span class="io-lbl">замінити в рядках 5-20</span>
+          <span class="io-in"><span style="color:var(--cyan)">:5,20s</span>/old/new/g</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="key-grid">
+    <div class="key-item">
+      <div class="keys"><span class="key">:noh</span></div>
+      <div class="desc"><b>Прибрати підсвітку</b> пошуку. Після пошуку текст залишається жовтим — ця команда це прибирає.</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECTION: VISUAL -->
+<!-- ═══════════════════════════════════════════════ -->
+<section class="tsec" id="visual">
+  <div class="tsec-head">
+    <h2 class="tsec-name">Visual Mode</h2>
+    <span class="tsec-tagline">Виділення тексту</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    Visual mode дозволяє <b>виділити текст</b> і потім виконати над ним дію. Є 3 під-режими.
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--purple);margin-bottom:14px">// Типи виділення</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key purple">v</span></div>
+      <div class="desc"><b>Посимвольне</b> виділення. Виділяє від курсора — рухайся h/j/k/l щоб розширити.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key purple">V</span></div>
+      <div class="desc"><b>Порядкове</b> виділення. Виділяє цілими рядками.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key purple">Ctrl+v</span></div>
+      <div class="desc"><b>Блочне</b> виділення. Виділяє прямокутник тексту (вертикально!). Унікально для VIM.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--purple);margin-bottom:14px">// Дії з виділеним</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key red">d</span></div>
+      <div class="desc"><b>Видалити</b> виділене (зберігається в буфері).</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">y</span></div>
+      <div class="desc"><b>Копіювати</b> (yank) виділене.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">></span></div>
+      <div class="desc"><b>Збільшити відступ</b> виділених рядків (indent).</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber"><</span></div>
+      <div class="desc"><b>Зменшити відступ</b> виділених рядків (outdent).</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">~</span></div>
+      <div class="desc"><b>Змінити регістр</b>. Великі → малі, малі → великі.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">c</span></div>
+      <div class="desc"><b>Замінити</b> виділене — видаляє і переходить в Insert mode.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">gq</span></div>
+      <div class="desc"><b>Форматувати</b> виділений текст (перенос рядків).</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">:</span></div>
+      <div class="desc"><b>Команда</b> для виділеного діапазону (з'являється <code>:'&lt;,'&gt;</code>).</div>
+    </div>
+  </div>
+
+  <div class="card wide">
+    <div class="card-title">💡 Порада: ggVG</div>
+    <div class="card-body">
+      <code>gg</code> (початок файлу) → <code>V</code> (порядкове виділення) → <code>G</code> (кінець файлу) = <b>виділити весь файл</b>. Потім <code>y</code> щоб скопіювати або <code>d</code> щоб видалити.
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECTION: FILES -->
+<!-- ═══════════════════════════════════════════════ -->
+<section class="tsec" id="files">
+  <div class="tsec-head">
+    <h2 class="tsec-name">Файли</h2>
+    <span class="tsec-tagline">Зберегти, вийти, відкрити</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    Файлові операції виконуються через <b>Command mode</b> (натисни <code>:</code> спочатку). Це найперше що потрібно знати — <b>як вийти з VIM</b> 😄
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--cyan);margin-bottom:14px">// Зберегти і вийти</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key">:w</span></div>
+      <div class="desc"><b>Зберегти</b> (write). Записує зміни у файл.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">:q</span></div>
+      <div class="desc"><b>Вийти</b> (quit). Працює тільки якщо немає незбережених змін.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">:wq</span></div>
+      <div class="desc"><b>Зберегти і вийти</b>. Найпоширеніший спосіб.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">:x</span></div>
+      <div class="desc"><b>Зберегти і вийти</b>. Як :wq, але зберігає тільки якщо були зміни.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">ZZ</span></div>
+      <div class="desc"><b>Зберегти і вийти</b> (Normal mode). Без двокрапки! Швидкий спосіб.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key red">:q!</span></div>
+      <div class="desc"><b>Вийти БЕЗ збереження</b>. Знак ! означає "примусово".</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key red">:qa!</span></div>
+      <div class="desc"><b>Вийти з УСІХ</b> вікон без збереження. a = all.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">:wqa</span></div>
+      <div class="desc"><b>Зберегти все і вийти</b> з усіх вікон.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--amber);margin-bottom:14px">// Робота з файлами</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key amber">:e file</span></div>
+      <div class="desc"><b>Відкрити файл</b> (edit). Наприклад: <code>:e config.yaml</code></div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">:w file</span></div>
+      <div class="desc"><b>Зберегти як</b>. Записує у новий файл: <code>:w copy.txt</code></div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">:r file</span></div>
+      <div class="desc"><b>Вставити файл</b> (read). Вміст файлу вставляється під курсором.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">:r !cmd</span></div>
+      <div class="desc"><b>Вставити вивід команди</b>. Наприклад <code>:r !date</code> вставить дату.</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECTION: WINDOWS -->
+<!-- ═══════════════════════════════════════════════ -->
+<section class="tsec" id="windows">
+  <div class="tsec-head">
+    <h2 class="tsec-name">Вікна</h2>
+    <span class="tsec-tagline">Спліти і табки</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    VIM може розділити екран на <b>кілька вікон</b>. Відкриваєш 2-3 файли поруч і працюєш одночасно. Усі команди вікон починаються з <code>Ctrl+w</code>.
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--cyan);margin-bottom:14px">// Створити вікна</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key">:split</span></div>
+      <div class="desc"><b>Горизонтальний спліт</b>. Ділить вікно на верхнє і нижнє. Або <code>:sp</code>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">:vsplit</span></div>
+      <div class="desc"><b>Вертикальний спліт</b>. Ділить на ліве і праве. Або <code>:vs</code>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">:sp file</span></div>
+      <div class="desc"><b>Спліт і відкрити файл</b>. Наприклад <code>:sp config.yaml</code>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">:vs file</span></div>
+      <div class="desc"><b>Вертикальний спліт і відкрити файл</b>.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--cyan);margin-bottom:14px">// Переміщення між вікнами</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key">Ctrl+w h</span></div>
+      <div class="desc"><b>Вікно ліворуч</b>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">Ctrl+w j</span></div>
+      <div class="desc"><b>Вікно внизу</b>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">Ctrl+w k</span></div>
+      <div class="desc"><b>Вікно вгорі</b>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">Ctrl+w l</span></div>
+      <div class="desc"><b>Вікно праворуч</b>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">Ctrl+w w</span></div>
+      <div class="desc"><b>Наступне вікно</b> (циклічно).</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--amber);margin-bottom:14px">// Розмір і закриття вікон</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key amber">Ctrl+w =</span></div>
+      <div class="desc"><b>Зрівняти розмір</b> усіх вікон.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">Ctrl+w +</span></div>
+      <div class="desc"><b>Збільшити</b> висоту вікна.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">Ctrl+w -</span></div>
+      <div class="desc"><b>Зменшити</b> висоту вікна.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key red">Ctrl+w q</span></div>
+      <div class="desc"><b>Закрити</b> поточне вікно.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">Ctrl+w o</span></div>
+      <div class="desc"><b>Закрити всі</b> інші вікна, залишити тільки поточне.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--cyan);margin-bottom:14px">// Вкладки (tabs)</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key">:tabnew</span></div>
+      <div class="desc"><b>Нова вкладка</b>. Або <code>:tabnew file</code> щоб відкрити файл.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">gt</span></div>
+      <div class="desc"><b>Наступна вкладка</b>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">gT</span></div>
+      <div class="desc"><b>Попередня вкладка</b>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key red">:tabclose</span></div>
+      <div class="desc"><b>Закрити вкладку</b>.</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECTION: MACROS -->
+<!-- ═══════════════════════════════════════════════ -->
+<section class="tsec" id="macros">
+  <div class="tsec-head">
+    <h2 class="tsec-name">Макроси</h2>
+    <span class="tsec-tagline">Запиши і повтори</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    Макрос — це <b>запис послідовності дій</b>, яку можна повторити. Замість того щоб 100 разів робити одне й те саме, ти записуєш один раз і повторюєш автоматично. <b>Суперсила VIM!</b>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--cyan);margin-bottom:14px">// Запис і виконання</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key">qa</span></div>
+      <div class="desc"><b>Почати запис</b> макросу в регістр <code>a</code>. Внизу з'явиться "recording @a". Букву можна обрати будь-яку (a-z).</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">q</span></div>
+      <div class="desc"><b>Зупинити запис</b>. Натискаєш <code>q</code> ще раз.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">@a</span></div>
+      <div class="desc"><b>Виконати макрос</b> з регістру <code>a</code>. Повторює всі записані дії.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key green">@@</span></div>
+      <div class="desc"><b>Повторити</b> останній виконаний макрос.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">10@a</span></div>
+      <div class="desc"><b>Виконати макрос 10 разів</b>. Число перед @ = кількість повторів.</div>
+    </div>
+  </div>
+
+  <div class="card wide">
+    <div class="card-title">🎯 Приклад: додати ; в кінець кожного рядка</div>
+    <div class="card-body">
+      <b>Задача:</b> є 50 рядків, потрібно додати крапку з комою в кінець кожного.<br><br>
+      <b>Рішення:</b><br>
+      1. Стань на перший рядок<br>
+      2. <code>qa</code> — почни запис макросу в регістр "a"<br>
+      3. <code>A;</code> — йди в кінець рядка і додай <code>;</code><br>
+      4. <code>Esc</code> — вийди з Insert mode<br>
+      5. <code>j</code> — перейди на наступний рядок<br>
+      6. <code>q</code> — зупини запис<br>
+      7. <code>49@a</code> — повтори макрос для решти 49 рядків
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--amber);margin-bottom:14px;margin-top:24px">// Регістри</h3>
+  <div class="key-grid" style="margin-bottom:24px">
+    <div class="key-item">
+      <div class="keys"><span class="key amber">"ayy</span></div>
+      <div class="desc"><b>Копіювати в регістр a</b>. Зберігає окремо від основного буфера.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key amber">"ap</span></div>
+      <div class="desc"><b>Вставити з регістру a</b>.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">:reg</span></div>
+      <div class="desc"><b>Показати всі регістри</b>. Побачиш що зберігається в кожному.</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">"+y</span></div>
+      <div class="desc"><b>Копіювати в системний буфер</b>. Щоб вставити в інші програми (Ctrl+V).</div>
+    </div>
+    <div class="key-item">
+      <div class="keys"><span class="key">"+p</span></div>
+      <div class="desc"><b>Вставити з системного буфера</b>. Текст скопійований з браузера тощо.</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECTION: COMBOS -->
+<!-- ═══════════════════════════════════════════════ -->
+<section class="tsec" id="combos">
+  <div class="tsec-head">
+    <h2 class="tsec-name">Комбо</h2>
+    <span class="tsec-tagline">Потужні комбінації клавіш</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    Справжня магія VIM — в <b>комбінаціях</b>. Формула: <code>оператор</code> + <code>текстовий об'єкт</code>. Оператори: <code>d</code> (видалити), <code>c</code> (замінити), <code>y</code> (копіювати). Об'єкти: <code>iw</code> (inner word), <code>i"</code> (inside quotes), <code>i(</code> (inside parens) тощо.
+    <br><br><b>i</b> = inner (всередині, без дужок/лапок). <b>a</b> = around (з дужками/лапками).
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--amber);margin-bottom:14px">// Текстові об'єкти</h3>
+  <div class="combo-grid" style="margin-bottom:24px">
+    <div class="combo-item">
+      <div class="combo-keys">ciw</div>
+      <div class="combo-desc"><b>Замінити слово</b> (change inner word). Видаляє слово під курсором і переходить в Insert mode. Курсор може бути де завгодно в слові!</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">diw</div>
+      <div class="combo-desc"><b>Видалити слово</b> (delete inner word). Без переходу в Insert mode.</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">yiw</div>
+      <div class="combo-desc"><b>Копіювати слово</b> (yank inner word).</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">ci"</div>
+      <div class="combo-desc"><b>Замінити всередині лапок</b>. Курсор де завгодно між "...", видаляє вміст і входить в Insert. Працює і з <code>ci'</code>.</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">di(</div>
+      <div class="combo-desc"><b>Видалити всередині дужок</b>. Все між ( ) видаляється. Також: <code>di[</code>, <code>di{</code>.</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">da(</div>
+      <div class="combo-desc"><b>Видалити З дужками</b>. Видаляє і самі дужки теж. "a" = around.</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">ci{</div>
+      <div class="combo-desc"><b>Замінити тіло функції</b>. Все між { } замінюється. Ідеально для коду!</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">dit</div>
+      <div class="combo-desc"><b>Видалити вміст HTML-тегу</b>. Все між &lt;tag&gt;...&lt;/tag&gt;. t = tag.</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">cit</div>
+      <div class="combo-desc"><b>Замінити вміст HTML-тегу</b>. Видаляє вміст і входить в Insert mode.</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">caw</div>
+      <div class="combo-desc"><b>Замінити слово з пробілом</b>. "a" = around, включає пробіл після слова.</div>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--mono);font-size:14px;color:var(--cyan);margin-bottom:14px">// Інші корисні комбо</h3>
+  <div class="combo-grid" style="margin-bottom:24px">
+    <div class="combo-item">
+      <div class="combo-keys">ggVGy</div>
+      <div class="combo-desc"><b>Скопіювати весь файл</b>. gg (початок) → V (виділення рядками) → G (кінець) → y (копіювати).</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">ggdG</div>
+      <div class="combo-desc"><b>Видалити весь файл</b>. gg (початок) → dG (видалити до кінця).</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">==</div>
+      <div class="combo-desc"><b>Авто-відступ</b> поточного рядка. VIM сам вирівняє.</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">gg=G</div>
+      <div class="combo-desc"><b>Авто-відступ всього файлу</b>. Перформатує весь код.</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">xp</div>
+      <div class="combo-desc"><b>Поміняти два символи місцями</b>. x (видалити) → p (вставити після). Швидкий фікс тайпо!</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">ddp</div>
+      <div class="combo-desc"><b>Поміняти два рядки місцями</b>. dd (видалити рядок) → p (вставити після).</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">gUiw</div>
+      <div class="combo-desc"><b>Слово ВЕЛИКИМИ</b> (uppercase). gU = оператор, iw = слово.</div>
+    </div>
+    <div class="combo-item">
+      <div class="combo-keys">guiw</div>
+      <div class="combo-desc"><b>Слово малими</b> (lowercase). gu = оператор, iw = слово.</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SECTION: CONFIG -->
+<!-- ═══════════════════════════════════════════════ -->
+<section class="tsec" id="config">
+  <div class="tsec-head">
+    <h2 class="tsec-name">Конфіг</h2>
+    <span class="tsec-tagline">Базові налаштування</span>
+  </div>
+  <div class="tsec-divider"></div>
+  <div class="tsec-explain">
+    Налаштування можна вводити <b>вручну</b> через <code>:set ...</code> (діють тільки для поточної сесії) або зберегти у файлі <code>~/.vimrc</code> (діють завжди). Файл <code>~/.vimrc</code> — це конфіг VIM.
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-title">Відображення</div>
+      <div class="card-body">
+        <code>:set number</code> — показати номери рядків<br>
+        <code>:set relativenumber</code> — відносні номери (зручно для руху)<br>
+        <code>:set nonumber</code> — сховати номери<br>
+        <code>:set cursorline</code> — підсвітити поточний рядок<br>
+        <code>:set wrap</code> / <code>:set nowrap</code> — перенос довгих рядків
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Відступи</div>
+      <div class="card-body">
+        <code>:set tabstop=4</code> — ширина Tab = 4 пробіли<br>
+        <code>:set shiftwidth=4</code> — ширина відступу (>>, <<)<br>
+        <code>:set expandtab</code> — Tab вставляє пробіли замість \t<br>
+        <code>:set autoindent</code> — авто-відступ нового рядка<br>
+        <code>:set smartindent</code> — розумний відступ для коду
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Пошук</div>
+      <div class="card-body">
+        <code>:set hlsearch</code> — підсвічувати знайдене<br>
+        <code>:set incsearch</code> — шукати під час набору<br>
+        <code>:set ignorecase</code> — ігнорувати регістр<br>
+        <code>:set smartcase</code> — якщо є великі літери → чутливий до регістру
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Інше</div>
+      <div class="card-body">
+        <code>:set mouse=a</code> — увімкнути мишку<br>
+        <code>:set clipboard=unnamedplus</code> — спільний буфер обміну з системою<br>
+        <code>:syntax on</code> — підсвітка синтаксису<br>
+        <code>:set encoding=utf-8</code> — кодування UTF-8
+      </div>
+    </div>
+    <div class="card wide">
+      <div class="card-title">📋 Мінімальний ~/.vimrc</div>
+      <div class="io-box">
+        <div class="io-row">
+          <span class="io-lbl">~/.vimrc</span>
+          <span class="io-out">" Базові налаштування
+set number              " номери рядків
+set relativenumber      " відносні номери
+set tabstop=4           " Tab = 4 пробіли
+set shiftwidth=4        " відступ = 4
+set expandtab           " пробіли замість Tab
+set autoindent          " авто-відступ
+set hlsearch            " підсвітка пошуку
+set incsearch           " пошук під час набору
+set ignorecase          " ігнорувати регістр
+set smartcase           " розумний регістр
+set mouse=a             " мишка працює
+set clipboard=unnamedplus " системний буфер
+syntax on               " підсвітка синтаксису
+set encoding=utf-8      " кодування</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card wide" style="margin-top:14px">
+    <div class="card-title">🛟 Швидка допомога</div>
+    <div class="card-body">
+      <code>:help</code> — відкрити вбудовану документацію VIM<br>
+      <code>:help w</code> — допомога по конкретній команді (наприклад w)<br>
+      <code>vimtutor</code> — вбудований інтерактивний підручник. Набери в терміналі!<br>
+      <code>:set all</code> — побачити ВСІ поточні налаштування
+    </div>
+  </div>
+</section>
+
+</div><!-- /wrap -->
+
+<footer class="wrap">
+  <div class="fl">// made by <a href="https://github.com/Ximer8" target="_blank">@ximer8</a> · vim cheatsheet</div>
+  <a href="https://github.com/Ximer8" class="gh-link" target="_blank">github ↗</a>
+</footer>
+
+<script>
+/* NAVIGATION */
+const SEC_IDS = ['modes','nav','edit','search','visual','files','windows','macros','combos','config'];
+const navBtns = document.querySelectorAll('.tnav-btn');
+
+function goTo(id, btn) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  navBtns.forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+/* Scroll spy */
+const spyObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting && e.intersectionRatio >= 0.2) {
+      const id = e.target.id;
+      const idx = SEC_IDS.indexOf(id);
+      if (idx >= 0) {
+        navBtns.forEach((b, i) => b.classList.toggle('on', i === idx));
+      }
+    }
+  });
+}, { threshold: 0.2, rootMargin: '-60px 0px -40% 0px' });
+
+SEC_IDS.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) spyObserver.observe(el);
+});
+</script>
+</body>
+</html>

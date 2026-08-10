@@ -186,11 +186,33 @@ footer .fl a{color:var(--cyan);text-decoration:none}
 .gh-link{font-family:var(--mono);font-size:11px;color:var(--cyan);border:1px solid var(--cyan-m);padding:6px 14px;border-radius:4px;background:var(--cyan-d);text-decoration:none;transition:all .15s}
 .gh-link:hover{background:rgba(0,212,255,.14)}
 
+/* SITE NAV */
+.site-nav{display:flex;justify-content:space-between;align-items:center;padding:10px 0;margin-bottom:8px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px}
+.snav-home{font-family:var(--mono);font-size:12px;color:var(--cyan);text-decoration:none;transition:color .15s}
+.snav-home:hover{color:#fff}
+.snav-links{display:flex;align-items:center;gap:6px}
+.snav-link{font-family:var(--mono);font-size:11px;color:var(--muted);text-decoration:none;padding:3px 8px;border-radius:3px;border:1px solid transparent;transition:all .15s}
+.snav-link:hover{color:var(--text);border-color:var(--border2)}
+.snav-link.active{color:var(--cyan);border-color:var(--cyan-m);background:var(--cyan-d)}
+.snav-sep{color:var(--dim);font-size:10px}
+
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
+
+<!-- SITE NAV -->
+<nav class="site-nav">
+  <a href="index.html" class="snav-home">← Головна</a>
+  <div class="snav-links">
+    <a href="permissions.html" class="snav-link">permissions</a>
+    <span class="snav-sep">·</span>
+    <a href="text-tools.html" class="snav-link active">text tools</a>
+    <span class="snav-sep">·</span>
+    <a href="vim.html" class="snav-link">vim</a>
+  </div>
+</nav>
 
 <!-- HEADER -->
 <header>

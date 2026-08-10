@@ -459,6 +459,51 @@
     .char-box { width: 34px; height: 40px; font-size: 17px; }
   }
 
+  /* ── SITE NAV ── */
+  .site-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .snav-home {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--cyan);
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+  .snav-home:hover { color: #fff; }
+  .snav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .snav-link {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 3px 8px;
+    border-radius: 3px;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+  }
+  .snav-link:hover { color: var(--text); border-color: var(--border2); }
+  .snav-link.active {
+    color: var(--cyan);
+    border-color: var(--cyan-mid);
+    background: var(--cyan-dim);
+  }
+  .snav-sep {
+    color: var(--text-dim);
+    font-size: 10px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .cursor { animation: none; opacity: 1; }
     * { transition: none !important; animation: none !important; }
@@ -468,6 +513,18 @@
 <body>
 
 <div class="wrap">
+
+  <!-- SITE NAV -->
+  <nav class="site-nav">
+    <a href="index.html" class="snav-home">← Головна</a>
+    <div class="snav-links">
+      <a href="permissions.html" class="snav-link active">permissions</a>
+      <span class="snav-sep">·</span>
+      <a href="text-tools.html" class="snav-link">text tools</a>
+      <span class="snav-sep">·</span>
+      <a href="vim.html" class="snav-link">vim</a>
+    </div>
+  </nav>
 
   <!-- HEADER -->
   <header>
