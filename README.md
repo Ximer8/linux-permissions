@@ -70,3 +70,7 @@ The calculator gives the same result for owner `rw-`, group `r--` and others `--
 - The text-tools playground imitates the commands in JavaScript on the sample text. Unusual input, such as repeated or leading spaces, can give a different result than the real tools.
 - `vim.html` is a reference page and has no automated tests.
 - The interface is available in Ukrainian only.
+
+## License
+
+[MIT](LICENSE)
