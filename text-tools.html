@@ -970,20 +970,34 @@ function goTo(id, btn) {
 /* ════════════════════════════════════════════
    PLAYGROUND
 ════════════════════════════════════════════ */
+// User input is escaped before it is inserted with innerHTML.
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function highlight(line, re, cls) {
+  let html = '', last = 0;
+  for (const m of line.matchAll(re)) {
+    if (!m[0]) continue;
+    html += esc(line.slice(last, m.index)) + `<span class="${cls}">${esc(m[0])}</span>`;
+    last = m.index + m[0].length;
+  }
+  return html + esc(line.slice(last));
+}
+
 const PG_TOOLS = {
   grep: {
     label: 'grep — знайти рядки',
     hasPattern: true,
     patLabel: 'Що шукати:',
     patDefault: 'ERROR',
-    explain: (p) => `grep читає кожен рядок і виводить тільки ті де є "<b>${p}</b>"`,
+    explain: (p) => `grep читає кожен рядок і виводить тільки ті де є "<b>${esc(p)}</b>"`,
     run: (lines, p) => {
       if (!p) return { html: '<span class="none">// введи патерн</span>', cmd: 'grep "" file.log' };
       let re;
       try { re = new RegExp(p, 'g'); } catch(e) { return { html: '<span class="none">// невірний regex</span>', cmd: 'grep "..." file.log' }; }
       const matched = lines.filter(l => new RegExp(p).test(l));
       if (!matched.length) return { html: '<span class="none">// збігів не знайдено</span>', cmd: `grep "${p}" file.log` };
-      const html = matched.map(l => l.replace(new RegExp(p, 'g'), m => `<span class="hl">${m}</span>`)).join('\n');
+      const html = matched.map(l => highlight(l, new RegExp(p, 'g'), 'hl')).join('\n');
       return { html, cmd: `grep "${p}" file.log` };
     }
   },
@@ -992,13 +1006,13 @@ const PG_TOOLS = {
     hasPattern: true,
     patLabel: 'Що виключити:',
     patDefault: 'INFO',
-    explain: (p) => `grep -v виводить всі рядки де <b>НЕ</b> зустрічається "<b>${p}</b>"`,
+    explain: (p) => `grep -v виводить всі рядки де <b>НЕ</b> зустрічається "<b>${esc(p)}</b>"`,
     run: (lines, p) => {
       if (!p) return { html: '<span class="none">// введи що виключити</span>', cmd: 'grep -v "" file.log' };
       let re;
       try { re = new RegExp(p); } catch(e) { return { html: '<span class="none">// невірний regex</span>', cmd: '' }; }
       const filtered = lines.filter(l => !re.test(l));
-      const html = filtered.length ? filtered.join('\n') : '<span class="none">// всі рядки виключені</span>';
+      const html = filtered.length ? filtered.map(esc).join('\n') : '<span class="none">// всі рядки виключені</span>';
       return { html, cmd: `grep -v "${p}" file.log` };
     }
   },
@@ -1007,14 +1021,14 @@ const PG_TOOLS = {
     hasPattern: true,
     patLabel: 'Шукати (без регістру):',
     patDefault: 'error',
-    explain: (p) => `grep -i знаходить "<b>${p}</b>", "<b>${p.toUpperCase()}</b>", "<b>${p[0]?.toUpperCase()}${p.slice(1)}</b>" — все одно`,
+    explain: (p) => `grep -i знаходить "<b>${esc(p)}</b>", "<b>${esc(p.toUpperCase())}</b>", "<b>${esc(p.charAt(0).toUpperCase() + p.slice(1))}</b>" — все одно`,
     run: (lines, p) => {
       if (!p) return { html: '<span class="none">// введи патерн</span>', cmd: '' };
       let re;
       try { re = new RegExp(p, 'gi'); } catch(e) { return { html: '<span class="none">// невірний regex</span>', cmd: '' }; }
       const matched = lines.filter(l => new RegExp(p, 'i').test(l));
       if (!matched.length) return { html: '<span class="none">// збігів не знайдено</span>', cmd: `grep -i "${p}" file.log` };
-      const html = matched.map(l => l.replace(new RegExp(p, 'gi'), m => `<span class="hl">${m}</span>`)).join('\n');
+      const html = matched.map(l => highlight(l, new RegExp(p, 'gi'), 'hl')).join('\n');
       return { html, cmd: `grep -i "${p}" file.log` };
     }
   },
@@ -1023,7 +1037,7 @@ const PG_TOOLS = {
     hasPattern: true,
     patLabel: 'Що рахувати:',
     patDefault: 'ERROR',
-    explain: (p) => `grep -c не виводить рядки — тільки їх кількість де є "<b>${p}</b>"`,
+    explain: (p) => `grep -c не виводить рядки — тільки їх кількість де є "<b>${esc(p)}</b>"`,
     run: (lines, p) => {
       if (!p) return { html: '<span class="none">// введи патерн</span>', cmd: '' };
       let count = 0;
@@ -1039,7 +1053,7 @@ const PG_TOOLS = {
     explain: () => `cut розбиває рядок по пробілах і бере <b>2-ге поле</b> (рівень: ERROR/INFO/WARN)`,
     run: (lines) => {
       const res = lines.map(l => l.split(/\s+/)[1] || '').filter(Boolean);
-      return { html: res.join('\n') || '<span class="none">// порожній результат</span>', cmd: `cut -d' ' -f2 file.log` };
+      return { html: res.map(esc).join('\n') || '<span class="none">// порожній результат</span>', cmd: `cut -d' ' -f2 file.log` };
     }
   },
   sed: {
@@ -1050,7 +1064,7 @@ const PG_TOOLS = {
     explain: () => `sed замінює всі входження слова <b>ERROR</b> на <b>⚠ ERROR</b> в кожному рядку`,
     run: (lines) => {
       const res = lines.map(l => l.replace(/ERROR/g, '⚠ ERROR'));
-      return { html: res.join('\n'), cmd: `sed 's/ERROR/⚠ ERROR/g' file.log` };
+      return { html: res.map(esc).join('\n'), cmd: `sed 's/ERROR/⚠ ERROR/g' file.log` };
     }
   },
   tr_up: {
@@ -1060,7 +1074,7 @@ const PG_TOOLS = {
     patDefault: '',
     explain: () => `tr замінює кожну малу літеру на відповідну велику`,
     run: (lines) => {
-      return { html: lines.map(l => l.toUpperCase()).join('\n'), cmd: `cat file.log | tr '[:lower:]' '[:upper:]'` };
+      return { html: lines.map(l => esc(l.toUpperCase())).join('\n'), cmd: `cat file.log | tr '[:lower:]' '[:upper:]'` };
     }
   },
   awk: {
@@ -1071,7 +1085,7 @@ const PG_TOOLS = {
     explain: () => `awk бере <b>1-ше поле</b> (дату) з кожного рядка. $1 = перше слово, $2 = друге і т.д.`,
     run: (lines) => {
       const res = lines.map(l => l.split(/\s+/)[0] || '').filter(Boolean);
-      return { html: res.join('\n'), cmd: `awk '{print $1}' file.log` };
+      return { html: res.map(esc).join('\n'), cmd: `awk '{print $1}' file.log` };
     }
   }
 };
@@ -1106,7 +1120,7 @@ function runPlayground() {
   const def = PG_TOOLS[currentTool];
   const result = def.run(lines, pat);
   document.getElementById('pg-out').innerHTML = result.html;
-  document.getElementById('pg-cmd').innerHTML = `<span class="prm">$</span> ${result.cmd}`;
+  document.getElementById('pg-cmd').innerHTML = `<span class="prm">$</span> ${esc(result.cmd)}`;
   document.getElementById('pg-explain').innerHTML = def.explain(pat);
 }
 
@@ -1160,10 +1174,9 @@ function testRegex() {
   const el = document.getElementById('rp-res');
   if (!p) { el.innerHTML = 'введи regex вище'; return; }
   let re;
-  try { re = new RegExp(p, 'g'); } catch(e) { el.innerHTML = '<span class="fail">✗ невірний regex: ' + e.message + '</span>'; return; }
+  try { re = new RegExp(p, 'g'); } catch(e) { el.innerHTML = '<span class="fail">✗ невірний regex: ' + esc(e.message) + '</span>'; return; }
   if (re.test(TEST_LINE)) {
-    const hl = TEST_LINE.replace(new RegExp(p, 'g'), m => `<span class="mat">${m}</span>`);
-    el.innerHTML = '✓ збіг: ' + hl;
+    el.innerHTML = '✓ збіг: ' + highlight(TEST_LINE, new RegExp(p, 'g'), 'mat');
   } else {
     el.innerHTML = '<span class="fail">✗ немає збігу у тестовому рядку</span>';
   }
@@ -1180,7 +1193,7 @@ const PIPE_OPTIONS = [
   { label: 'grep -E "..."',    tmpl: (a) => `grep -E "${a}"`,        needsArg: true,  argPlaceholder: 'ERROR|WARN' },
   { label: 'cut -d" " -fN',   tmpl: (a) => `cut -d' ' -f${a}`,     needsArg: true,  argPlaceholder: '2' },
   { label: "awk '{print $N}'", tmpl: (a) => `awk '{print $${a}}'`,  needsArg: true,  argPlaceholder: '1' },
-  { label: "sed 's/A/B/g'",   tmpl: (a) => `sed 's/${a}//'`,       needsArg: true,  argPlaceholder: 'ERROR/FAIL' },
+  { label: "sed 's/A/B/g'",   tmpl: (a) => `sed 's/${a}/g'`,       needsArg: true,  argPlaceholder: 'ERROR/FAIL' },
   { label: 'sort',             tmpl: ()  => 'sort',                  needsArg: false },
   { label: 'sort -rn',         tmpl: ()  => 'sort -rn',              needsArg: false },
   { label: 'uniq',             tmpl: ()  => 'uniq',                  needsArg: false },
@@ -1195,9 +1208,9 @@ const PIPE_OPTIONS = [
 let pipeStages = [
   { isSource: true, file: 'app.log' },
   { optIdx: 0, arg: 'ERROR' },
-  { optIdx: 7, arg: '' },
+  { optIdx: 6, arg: '' },
   { optIdx: 9, arg: '' },
-  { optIdx: 8, arg: '' },
+  { optIdx: 7, arg: '' },
 ];
 
 function renderPipeComposer() {
@@ -1303,8 +1316,8 @@ const RECIPES = [
   {
     name: 'Брутфорс SSH — невдалі входи по IP',
     desc: 'Знайти IP-адреси які намагаються підібрати пароль по SSH.',
-    cmd: `grep "Failed password" /var/log/auth.log | awk '{print $11}' | sort | uniq -c | sort -rn`,
-    steps: ['grep → тільки рядки з "Failed password"', 'awk $11 → 11-те поле = IP-адреса', 'sort | uniq -c | sort -rn → топ атакуючих']
+    cmd: `grep "Failed password" /var/log/auth.log | awk '{print $(NF-3)}' | sort | uniq -c | sort -rn`,
+    steps: ['grep → тільки рядки з "Failed password"', 'awk $(NF-3) → 4-те поле з кінця = IP-адреса (рядок закінчується "from IP port N ssh2")', 'sort | uniq -c | sort -rn → топ атакуючих']
   },
   {
     name: 'HTTP помилки 4xx/5xx з nginx',
