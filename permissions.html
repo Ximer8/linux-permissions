@@ -552,7 +552,7 @@
       </div>
       <div class="legend-row">
         <div class="leg lt"><div class="leg-title">тип (1)</div><div class="leg-desc">- файл / d папка / l symlink</div></div>
-        <div class="leg lo"><div class="leg-title">власник (3)</div><div class="leg-desc">user — твій акаунт</div></div>
+        <div class="leg lo"><div class="leg-title">власник (3)</div><div class="leg-desc">user — власник файлу</div></div>
         <div class="leg lg"><div class="leg-title">група (3)</div><div class="leg-desc">users у тій самій групі</div></div>
         <div class="leg la"><div class="leg-title">інші (3)</div><div class="leg-desc">всі решта в системі</div></div>
       </div>
@@ -669,13 +669,14 @@
   <a href="https://github.com/Ximer8" class="gh-link" target="_blank">github ↗</a>
 </footer>
 
+<script src="permissions-core.js"></script>
 <script>
 /* ── DATA ── */
 const TIPS = [
   { head:'тип файлу', body:'<b>-</b> звичайний файл<br><b>d</b> директорія (папка)<br><b>l</b> символічне посилання (symlink)<br><b>c/b</b> пристрій (device)', color:'#A78BFA' },
   { head:'read — власник', body:'<b>r</b> можна відкрити і прочитати вміст файлу.<br>Для папки: можна побачити список файлів (ls).', color:'var(--cyan)' },
-  { head:'write — власник', body:'<b>w</b> можна змінювати, дописувати, видаляти файл.<br>Для папки: можна створювати або видаляти файли всередині.', color:'var(--cyan)' },
-  { head:'execute — власник', body:'<b>x</b> можна запустити як програму або скрипт.<br>Для папки: можна зайти в неї (cd) і звертатись до файлів.', color:'var(--cyan)' },
+  { head:'write — власник', body:'<b>w</b> можна змінювати вміст файлу: редагувати, дописувати, очищати.<br>Видалити чи перейменувати файл дозволяють права на папку, а не на сам файл.<br>Для папки: разом з <b>x</b> можна створювати, перейменовувати й видаляти файли всередині.', color:'var(--cyan)' },
+  { head:'execute — власник', body:'<b>x</b> можна запустити як програму. Скрипту потрібен ще й <b>r</b>: інтерпретатор має його прочитати.<br>Для папки: можна зайти в неї (cd) і звертатись до файлів.', color:'var(--cyan)' },
   { head:'read — група', body:'Те саме що для власника, але стосується всіх членів групи, до якої належить файл.', color:'var(--green)' },
   { head:'write — група', body:'Члени групи можуть редагувати файл.<br><b>-</b> означає що група не може писати.', color:'var(--green)' },
   { head:'execute — група', body:'Члени групи можуть запускати файл або заходити в папку.', color:'var(--green)' },
@@ -688,7 +689,7 @@ const PERM_DEFAULT = '-rw-r--r--';
 
 const EXAMPLES = [
   { p:'-rw-r--r--', oct:'644', desc:'Звичайний файл: власник читає+пише, решта тільки читають', tag:'ok', tl:'standard' },
-  { p:'-r--------', oct:'400', desc:'Тільки власник читає. Нікого більше. Обов\'язково для SSH-ключів!', tag:'info', tl:'ssh key' },
+  { p:'-r--------', oct:'400', desc:'Тільки власник читає, більше ніхто. Підходить для приватного SSH-ключа (ssh приймає і 600)', tag:'info', tl:'ssh key' },
   { p:'-rwxr-xr-x', oct:'755', desc:'Виконуваний файл: власник усе, решта — читати та запускати', tag:'ok', tl:'executable' },
   { p:'-rwx------', oct:'700', desc:'Тільки власник має повний доступ, для інших нічого', tag:'ok', tl:'private' },
   { p:'-rw-rw-r--', oct:'664', desc:'Власник і група можуть редагувати, інші тільки читають', tag:'info', tl:'shared edit' },
@@ -699,13 +700,13 @@ const EXAMPLES = [
 ];
 
 const CHEAT = [
-  { v:'chmod 400', n:'Read-only (owner)', d:'SSH ключі. Стандарт безпеки — ніхто крім тебе не читає.' },
+  { v:'chmod 400', n:'Read-only (owner)', d:'Тільки власник і тільки читання. Напр. приватний SSH-ключ: ssh вимагає, щоб група та інші не мали доступу (600 теж підходить).' },
   { v:'chmod 600', n:'Private file', d:'Конфіги з паролями, .env файли. Читає і пише тільки власник.' },
   { v:'chmod 644', n:'Public file', d:'Веб-файли, документи. Власник пише, всі читають.' },
   { v:'chmod 700', n:'Private dir/exec', d:'Особисті скрипти та папки. Повний контроль тільки для власника.' },
   { v:'chmod 755', n:'Public executable', d:'Виконувані файли та веб-папки. Всі можуть читати і запускати.' },
   { v:'chmod 777', n:'⚠ World writable', d:'Всі можуть все. Ніколи не використовуй на продакшні.' },
-  { v:'chmod +x', n:'Add execute bit', d:'Зробити файл виконуваним для всіх без зміни решти прав.' },
+  { v:'chmod +x', n:'Add execute bit', d:'Додати право на запуск, не змінюючи решту. Без u/g/o враховує umask: при 022 — для всіх, при 077 — лише для власника. Явно: chmod u+x або a+x.' },
   { v:'chmod go-r', n:'Remove read (g+o)', d:'Прибрати читання у групи та інших залишивши власника.' },
 ];
 
@@ -758,6 +759,7 @@ function showTip(i, str) {
 }
 
 /* ── BUILDER ── */
+let builderType = '-';
 function getChecked() {
   const b = id => document.getElementById(id).checked;
   return {
@@ -766,19 +768,12 @@ function getChecked() {
     or:b('or'),ow:b('ow'),ox:b('ox'),
   };
 }
-function bitsToStr(r,w,x) { return (r?'r':'-')+(w?'w':'-')+(x?'x':'-'); }
-function bitsToOct(r,w,x) { return (r?4:0)+(w?2:0)+(x?1:0); }
 
 function buildPerm() {
-  const c = getChecked();
-  const u = bitsToStr(c.ur,c.uw,c.ux);
-  const g = bitsToStr(c.gr,c.gw,c.gx);
-  const o = bitsToStr(c.or,c.ow,c.ox);
-  const s = '-'+u+g+o;
-  const oct = ''+bitsToOct(c.ur,c.uw,c.ux)+bitsToOct(c.gr,c.gw,c.gx)+bitsToOct(c.or,c.ow,c.ox);
-  document.getElementById('b-str').textContent = s;
+  const { str, oct } = PermCore.fromChecks(getChecked(), builderType);
+  document.getElementById('b-str').textContent = str;
   document.getElementById('b-cmd').textContent = 'chmod '+oct+' <file>';
-  buildCharRow(s);
+  buildCharRow(str);
   updateCheckedUI();
 }
 
@@ -816,9 +811,9 @@ function colorPerm(s) {
 }
 
 function loadExample(str) {
-  const pm = str.slice(1);
-  const map = {ur:pm[0]==='r',uw:pm[1]==='w',ux:pm[2]==='x',gr:pm[3]==='r',gw:pm[4]==='w',gx:pm[5]==='x',or:pm[6]==='r',ow:pm[7]==='w',ox:pm[8]==='x'};
+  const map = PermCore.checksFromString(str);
   Object.keys(map).forEach(k => { document.getElementById(k).checked=map[k]; });
+  builderType = str[0];
   switchTab('builder', document.querySelector('.tab-btn'));
   buildPerm();
 }
@@ -846,24 +841,22 @@ function switchTab(name, btn) {
 }
 
 /* ── OCTAL ── */
-function octalBits(n) { return [(n&4)?'r':'-',(n&2)?'w':'-',(n&1)?'x':'-'].join(''); }
-function octalSum(n) {
-  const p = []; if(n&4)p.push('4'); if(n&2)p.push('2'); if(n&1)p.push('1');
-  return p.length ? p.join('+') : '0';
+// Reads one digit field; if the typed value is out of range, show the clamped one.
+function readDigit(id) {
+  const input = document.getElementById(id);
+  const v = PermCore.clampDigit(input.value);
+  if (input.value !== '' && input.value !== String(v)) input.value = v;
+  return v;
 }
 function calcOctal() {
-  const v1=Math.min(7,Math.max(0,parseInt(document.getElementById('n1').value)||0));
-  const v2=Math.min(7,Math.max(0,parseInt(document.getElementById('n2').value)||0));
-  const v3=Math.min(7,Math.max(0,parseInt(document.getElementById('n3').value)||0));
-  ['1','2','3'].forEach((n,i)=>{
-    const v=[v1,v2,v3][i];
-    document.getElementById('ob'+n).textContent=octalBits(v);
-    document.getElementById('os'+n).textContent=octalSum(v);
+  const d = ['n1','n2','n3'].map(readDigit);
+  d.forEach((v, i) => {
+    document.getElementById('ob'+(i+1)).textContent = PermCore.octalBits(v);
+    document.getElementById('os'+(i+1)).textContent = PermCore.octalSum(v);
   });
-  const s='-'+octalBits(v1)+octalBits(v2)+octalBits(v3);
-  const oct=''+v1+v2+v3;
+  const { str, oct } = PermCore.fromDigits(d[0], d[1], d[2]);
   document.getElementById('oct-num').textContent=oct;
-  document.getElementById('oct-str').textContent=s;
+  document.getElementById('oct-str').textContent=str;
   document.getElementById('oct-cmd').textContent='chmod '+oct+' <file>';
 }
 
